@@ -354,7 +354,6 @@ export function Composer({
             <div className="composer-code-prompt">
               <div className="composer-code-prompt-head">
                 <label htmlFor="code-prompt-input">这次想让助教做什么？</label>
-                <span>留空使用默认审查</span>
               </div>
               <textarea
                 ref={codePromptRef}
@@ -386,7 +385,6 @@ export function Composer({
                     {suggestion}
                   </button>
                 ))}
-                <span className="composer-code-default">点击填入，可继续修改</span>
               </div>
             </div>
             <div className="composer-code-bottom">

@@ -4333,7 +4333,7 @@ button:focus:not(:focus-visible) {
 .composer-code-prompt-head label {
   color: var(--ink-soft);
   font-family: var(--font-hand);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.03em;
 }
 
@@ -4357,7 +4357,7 @@ button:focus:not(:focus-visible) {
   background: var(--editor-bg);
   color: var(--ink);
   font-family: var(--font-hand);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
   outline: none;
   transition: border-color 0.18s var(--ease), background 0.18s var(--ease);
@@ -4381,25 +4381,25 @@ button:focus:not(:focus-visible) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 7px;
+  gap: 7px;
+  margin-top: 8px;
 }
 
 .composer-code-suggestions-label {
   color: var(--faint);
   font-family: var(--font-hand);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.08em;
 }
 
 .composer-code-suggestion {
-  padding: 3px 8px;
+  padding: 5px 11px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
   font-family: var(--font-hand);
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
   cursor: pointer;
   transition: color 0.18s var(--ease), border-color 0.18s var(--ease),
@@ -4449,7 +4449,7 @@ button:focus:not(:focus-visible) {
   overflow: hidden;
   color: var(--faint);
   font-family: var(--font-hand);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.03em;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -4457,9 +4457,9 @@ button:focus:not(:focus-visible) {
 
 .send-code-button {
   flex: none;
-  height: 27px;
-  min-width: 74px;
-  padding: 0 13px;
+  height: 30px;
+  min-width: 78px;
+  padding: 0 14px;
   font-size: 13px;
 }
 
@@ -4483,7 +4483,7 @@ button:focus:not(:focus-visible) {
 .code-editor-title {
   color: var(--faint);
   font-family: var(--font-hand);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.13em;
 }
 
@@ -4503,7 +4503,7 @@ button:focus:not(:focus-visible) {
   background: transparent;
   color: var(--muted);
   font-family: var(--font-hand);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   cursor: pointer;
 }
@@ -4515,7 +4515,7 @@ button:focus:not(:focus-visible) {
 .code-editor-shortcut {
   overflow: hidden;
   color: var(--faint);
-  font-size: 8.5px;
+  font-size: 11px;
   letter-spacing: 0.03em;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -4535,7 +4535,7 @@ button:focus:not(:focus-visible) {
   overflow: hidden;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   text-align: right;
   user-select: none;
 }
@@ -4670,7 +4670,7 @@ button:focus:not(:focus-visible) {
   padding: 4px 2px 0;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 11px;
   letter-spacing: 0.03em;
 }
 
@@ -4787,10 +4787,6 @@ button:focus:not(:focus-visible) {
     height: 265px;
   }
 
-  .composer-code-hint {
-    font-size: 9.5px;
-  }
-
   .attachment-list--message {
     max-width: 94%;
   }
@@ -4852,7 +4848,7 @@ button:focus:not(:focus-visible) {
 
   .code-gutter {
     width: 35px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .code-gutter-lines {
@@ -4864,7 +4860,7 @@ button:focus:not(:focus-visible) {
   }
 
   .language-select {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .code-editor textarea {
@@ -4883,14 +4879,10 @@ button:focus:not(:focus-visible) {
     padding-top: 5px;
   }
 
-  .composer-code-hint {
-    font-size: 8.5px;
-  }
-
   .send-code-button {
-    min-width: 68px;
-    padding: 0 9px;
-    font-size: 12px;
+    min-width: 78px;
+    padding: 0 14px;
+    font-size: 13px;
   }
 
   .attachment-name {
