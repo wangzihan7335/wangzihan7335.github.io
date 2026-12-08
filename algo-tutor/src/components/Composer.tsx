@@ -7,7 +7,10 @@ import {
   readFilesAsAttachments,
 } from '../lib/attachments';
 import type { CodeLanguage } from '../lib/code';
-import { languageLabel } from '../lib/code';
+import {
+  CODE_PROMPT_SUGGESTIONS,
+  languageLabel,
+} from '../lib/code';
 import { cn } from '../lib/utils';
 import { AttachmentList } from './AttachmentList';
 import { CodeEditor } from './CodeEditor';
@@ -19,6 +22,7 @@ interface ComposerProps {
   onSendCode: (payload: {
     code: string;
     language: CodeLanguage;
+    prompt: string;
     attachments: MessageAttachment[];
   }) => boolean;
   onStop: () => void;
@@ -48,6 +52,7 @@ export function Composer({
   onToast,
 }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const codePromptRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [focused, setFocused] = useState(false);
   const [mode, setMode] = useState<ComposerMode>('chat');
@@ -55,6 +60,7 @@ export function Composer({
   const [isReadingFiles, setIsReadingFiles] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [code, setCode] = useState('');
+  const [codePrompt, setCodePrompt] = useState('');
   const [language, setLanguage] = useState<CodeLanguage>('python');
 
   useEffect(() => {
@@ -100,11 +106,25 @@ export function Composer({
 
   const handleSendCode = () => {
     if (!canSendCode) return;
-    const sent = onSendCode({ code, language, attachments });
+    const sent = onSendCode({
+      code,
+      language,
+      prompt: codePrompt.trim(),
+      attachments,
+    });
     if (sent) {
       setAttachments([]);
+      setCodePrompt('');
       setMode('chat');
     }
+  };
+
+  const useCodeSuggestion = (suggestion: string) => {
+    setCodePrompt(suggestion);
+    requestAnimationFrame(() => {
+      codePromptRef.current?.focus();
+      codePromptRef.current?.setSelectionRange(suggestion.length, suggestion.length);
+    });
   };
 
   const addFiles = async (fileList: FileList | File[]) => {
@@ -331,6 +351,44 @@ export function Composer({
               disabled={isStreamingElsewhere}
               autoFocus
             />
+            <div className="composer-code-prompt">
+              <div className="composer-code-prompt-head">
+                <label htmlFor="code-prompt-input">这次想让助教做什么？</label>
+                <span>留空使用默认审查</span>
+              </div>
+              <textarea
+                ref={codePromptRef}
+                id="code-prompt-input"
+                className="composer-code-prompt-input"
+                value={codePrompt}
+                onChange={(event) => setCodePrompt(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                    event.preventDefault();
+                    handleSendCode();
+                  }
+                }}
+                placeholder="留空则默认：检查代码、分析思路，给出正确/优化代码"
+                aria-label="代码提示词"
+                rows={2}
+                disabled={isStreamingElsewhere}
+              />
+              <div className="composer-code-suggestions" aria-label="常用表述">
+                <span className="composer-code-suggestions-label">常用</span>
+                {CODE_PROMPT_SUGGESTIONS.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    className="composer-code-suggestion"
+                    onClick={() => useCodeSuggestion(suggestion)}
+                    disabled={isStreamingElsewhere}
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+                <span className="composer-code-default">点击填入，可继续修改</span>
+              </div>
+            </div>
             <div className="composer-code-bottom">
               <div className="composer-code-meta">
                 <button
@@ -352,7 +410,7 @@ export function Composer({
                     ? '助教正在回复，仍可继续修改代码'
                     : isReadingFiles
                       ? '正在读取附件…'
-                      : '代码会作为带语法标记的代码块发送'}
+                      : '提示词和代码会一起发送'}
                 </span>
               </div>
               {isStreamingHere ? (
@@ -396,7 +454,7 @@ export function Composer({
           </>
         ) : (
           <>
-            <span>Tab 缩进 · Shift + Tab 反缩进 · 自动闭合括号与引号</span>
+            <span>Ctrl / Cmd + Enter 发送代码 · Tab 缩进 · Shift + Tab 反缩进</span>
             <span>{languageLabel(language)}</span>
           </>
         )}

@@ -4315,6 +4315,118 @@ button:focus:not(:focus-visible) {
   padding-bottom: 8px;
 }
 
+.composer-code-prompt {
+  position: relative;
+  z-index: 1;
+  margin-top: 8px;
+  padding: 10px 2px 3px;
+  border-top: 1px dashed var(--line);
+}
+
+.composer-code-prompt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.composer-code-prompt-head label {
+  color: var(--ink-soft);
+  font-family: var(--font-hand);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+
+.composer-code-prompt-head span {
+  color: var(--faint);
+  font-family: var(--font-hand);
+  font-size: 9px;
+  letter-spacing: 0.03em;
+}
+
+.composer-code-prompt-input {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  max-height: 88px;
+  margin-top: 6px;
+  padding: 7px 9px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--editor-bg);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: 12px;
+  line-height: 1.7;
+  outline: none;
+  transition: border-color 0.18s var(--ease), background 0.18s var(--ease);
+}
+
+.composer-code-prompt-input::placeholder {
+  color: var(--faint);
+}
+
+.composer-code-prompt-input:focus {
+  border-color: var(--accent);
+  background: var(--paper-light);
+}
+
+.composer-code-prompt-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.composer-code-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.composer-code-suggestions-label {
+  color: var(--faint);
+  font-family: var(--font-hand);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.composer-code-suggestion {
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-hand);
+  font-size: 10px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: color 0.18s var(--ease), border-color 0.18s var(--ease),
+    background 0.18s var(--ease);
+}
+
+.composer-code-suggestion:hover,
+.composer-code-suggestion:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  outline: none;
+}
+
+.composer-code-suggestion:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.composer-code-default {
+  margin-left: auto;
+  color: var(--faint);
+  font-family: var(--font-hand);
+  font-size: 9px;
+  letter-spacing: 0.03em;
+}
+
 .composer-code-bottom {
   position: relative;
   z-index: 1;

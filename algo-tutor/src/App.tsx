@@ -33,7 +33,7 @@ import {
   scheduleReviewCard,
 } from './lib/review';
 import { findOriginalQuestion } from './lib/question';
-import { languageLabel, type CodeLanguage } from './lib/code';
+import { DEFAULT_CODE_PROMPT, type CodeLanguage } from './lib/code';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { Sidebar } from './components/Sidebar';
 import { ChatHeader } from './components/ChatHeader';
@@ -682,10 +682,12 @@ export default function App() {
   const handleSendCode = ({
     code,
     language,
+    prompt,
     attachments = [],
   }: {
     code: string;
     language: CodeLanguage;
+    prompt?: string;
     attachments?: MessageAttachment[];
   }): boolean => {
     if (isStreamingElsewhere) {
@@ -699,11 +701,11 @@ export default function App() {
     const trimmed = code.trim();
     if (!trimmed) return false;
     if (!ensureConfig()) return false;
-    const label = languageLabel(language);
+    const instruction = prompt?.trim() || DEFAULT_CODE_PROMPT;
     const longestBackticks = Math.max(2, ...(trimmed.match(/`+/g) || []).map((run) => run.length));
     const fence = '`'.repeat(longestBackticks + 1);
     const content = [
-      `请检查这段 ${label} 代码，指出具体错误并引导我修改，先不要直接给完整答案。`,
+      instruction,
       '',
       `${fence}${language}`,
       trimmed,

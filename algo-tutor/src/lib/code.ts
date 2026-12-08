@@ -37,6 +37,20 @@ export function languageLabel(language: CodeLanguage): string {
   return CODE_LANGUAGES.find((item) => item.id === language)?.label || language;
 }
 
+/** 代码模式留空时使用的默认审查指令；用户输入会完全覆盖它。 */
+export const DEFAULT_CODE_PROMPT =
+  '检查代码，若代码有问题指出问题，分析用户思路，给出原思路正确代码和优化后的代码；若代码没问题，分析用户思路，给出优化后的代码。';
+
+/** 代码模式的常用表述：点击后填入输入框，用户仍可编辑。 */
+export const CODE_PROMPT_SUGGESTIONS = [
+  '查找代码中的问题',
+  '解释这段代码',
+  '检查边界条件',
+  '分析时间复杂度',
+  '优化这段代码',
+  '这段代码为什么报错',
+] as const;
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')

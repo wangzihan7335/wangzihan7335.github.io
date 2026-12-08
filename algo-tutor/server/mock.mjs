@@ -582,6 +582,10 @@ export function buildMockReply(messages) {
   const cardContinuation = /已经理解了知识卡|回到原题，用提问引导/.test(userText);
   const looksLikeCode = /```(?:python|js|javascript|java|cpp|c\+\+|ts|typescript|c)/i.test(userText);
   const looksStuck = /提示|没有思路|不会做|卡住|help|不懂|没理解|更基础/i.test(userText);
+  const asksFullCodeReview = /检查代码|给出.*(?:正确|优化).*代码|优化后的代码/.test(userText);
+  if (!cardContinuation && looksLikeCode && asksFullCodeReview) {
+    return buildCodeReview(userText, problem);
+  }
   if (!cardContinuation && (looksLikeCode || looksStuck)) {
     return buildMockMicroCards(problem);
   }
