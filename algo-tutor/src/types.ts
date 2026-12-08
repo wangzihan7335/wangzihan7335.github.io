@@ -30,6 +30,29 @@ export interface KnowledgePoint {
   mastery?: Mastery;
 }
 
+/**
+ * 卡在代码/思路时，AI 先诊断再生成的定向知识卡。
+ * 30-60 秒微内容，末尾带一道微型提取题。
+ */
+export interface MicroCard {
+  id: number;
+  title: string;
+  /** 这张卡针对的知识缺口。 */
+  gap: string;
+  /** 预计阅读秒数。 */
+  seconds: number;
+  content: string;
+  question: string;
+  reference?: string;
+  hints?: string[];
+  rubric?: string[];
+}
+
+export interface MicroCardSet {
+  diagnosis?: string;
+  cards: MicroCard[];
+}
+
 export interface Note {
   id: string;
   title: string;

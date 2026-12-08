@@ -3,6 +3,8 @@ import type {
   ChatMessage,
   KnowledgePoint,
   Mastery,
+  MicroCard,
+  MicroCardSet,
   Session,
 } from '../types';
 
@@ -15,7 +17,8 @@ import type {
 
 const TITLE_BLOCK_RE = /```[ \t]*title[ \t]*\r?\n([\s\S]*?)```/i;
 const KNOWLEDGE_BLOCK_RE = /```[ \t]*knowledge[ \t]*\r?\n([\s\S]*?)```/gi;
-const UNCLOSED_PROTOCOL_RE = /\n?```[ \t]*(?:title|knowledge)\b[\s\S]*$/i;
+const MICROCARDS_BLOCK_RE = /```[ \t]*microcards[ \t]*\r?\n([\s\S]*?)```/gi;
+const UNCLOSED_PROTOCOL_RE = /\n?```[ \t]*(?:title|knowledge|microcards)\b[\s\S]*$/i;
 
 const VALID_MASTERY: Mastery[] = ['high', 'medium', 'low', 'none'];
 
@@ -92,14 +95,75 @@ function parseKnowledgeJson(raw: string): KnowledgePoint[] {
   return points;
 }
 
+function parseMicroCardJson(raw: string): MicroCardSet | undefined {
+  const text = String(raw || '')
+    .trim()
+    .replace(/^json\s*/i, '')
+    .trim();
+  if (!text) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+  const record = parsed as { diagnosis?: unknown; cards?: unknown };
+  const candidate = Array.isArray(record?.cards)
+    ? record.cards
+    : Array.isArray(parsed)
+      ? parsed
+      : [];
+  const cards: MicroCard[] = [];
+  for (const item of candidate) {
+    if (!item || typeof item !== 'object') continue;
+    const card = item as Record<string, unknown>;
+    const title = String(card.title ?? '').trim().slice(0, 60);
+    const gap = String(card.gap ?? card.target ?? '').trim().slice(0, 140);
+    const content = String(card.content ?? card.body ?? '').trim().slice(0, 900);
+    const question = String(card.question ?? card.check ?? '').trim().slice(0, 360);
+    if (!title || !content || !question) continue;
+    const secondsNumber = Number(card.seconds);
+    const seconds = Number.isFinite(secondsNumber)
+      ? Math.max(30, Math.min(60, Math.round(secondsNumber)))
+      : 45;
+    const reference = String(card.reference ?? card.answer ?? '').trim().slice(0, 1200);
+    const hints = Array.isArray(card.hints)
+      ? card.hints.map((hint) => String(hint).trim()).filter(Boolean).slice(0, 3)
+      : [];
+    const rubric = Array.isArray(card.rubric)
+      ? card.rubric.map((item) => String(item).trim()).filter(Boolean).slice(0, 4)
+      : [];
+    cards.push({
+      id: cards.length + 1,
+      title,
+      gap,
+      seconds,
+      content,
+      question,
+      ...(reference ? { reference } : {}),
+      ...(hints.length ? { hints } : {}),
+      ...(rubric.length ? { rubric } : {}),
+    });
+    if (cards.length >= 3) break;
+  }
+  if (!cards.length) return undefined;
+  const diagnosis = String(record?.diagnosis ?? '').trim().slice(0, 240);
+  return {
+    ...(diagnosis ? { diagnosis } : {}),
+    cards,
+  };
+}
+
 export function parseAssistantContent(
   content: string,
   options: { streaming?: boolean } = {},
 ): {
   title?: string;
   points: KnowledgePoint[];
+  microCards?: MicroCardSet;
   clean: string;
   hasKnowledge: boolean;
+  hasMicroCards: boolean;
 } {
   let title: string | undefined;
   const titleMatch = content.match(TITLE_BLOCK_RE);
@@ -120,9 +184,19 @@ export function parseAssistantContent(
     }
   }
 
+  let microCards: MicroCardSet | undefined;
+  for (const match of content.matchAll(MICROCARDS_BLOCK_RE)) {
+    const parsedCards = parseMicroCardJson(match[1]);
+    if (parsedCards) {
+      microCards = parsedCards;
+      break;
+    }
+  }
+
   let clean = content
     .replace(TITLE_BLOCK_RE, '')
     .replace(KNOWLEDGE_BLOCK_RE, '')
+    .replace(MICROCARDS_BLOCK_RE, '')
     .replace(UNCLOSED_PROTOCOL_RE, '');
 
   if (options.streaming) {
@@ -135,7 +209,14 @@ export function parseAssistantContent(
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
-  return { title, points, clean, hasKnowledge };
+  return {
+    title,
+    points,
+    ...(microCards ? { microCards } : {}),
+    clean,
+    hasKnowledge,
+    hasMicroCards: Boolean(microCards),
+  };
 }
 
 export function stripProtocolBlocks(content: string): string {

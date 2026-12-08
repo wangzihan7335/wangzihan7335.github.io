@@ -6086,3 +6086,379 @@ button:focus:not(:focus-visible) {
   }
 }
 
+
+
+/* ==========================================================================
+   Micro knowledge card coach
+   ========================================================================== */
+
+.microcard-panel {
+  margin-top: 18px;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper-light);
+  box-shadow: 3px 4px 0 var(--sketch-shadow);
+}
+
+.microcard-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 13px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.microcard-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-family: var(--font-hand);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.microcard-caption {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.microcard-count {
+  flex: none;
+  color: var(--faint);
+  font-family: var(--font-hand);
+  font-size: 10px;
+}
+
+.microcard-diagnosis {
+  display: flex;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 9px 11px;
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.microcard-diagnosis > span {
+  flex: none;
+  color: var(--accent);
+  font-family: var(--font-hand);
+  font-size: 10px;
+}
+
+.microcard-diagnosis p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.microcard-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.microcard-choice {
+  display: flex;
+  min-height: 148px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 13px 13px 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink-soft);
+  text-align: left;
+  transition:
+    border-color 0.18s var(--ease),
+    background 0.18s var(--ease),
+    transform 0.18s var(--ease);
+}
+
+.microcard-choice:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+
+.microcard-choice-top {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.microcard-choice-index {
+  color: var(--accent);
+  font-family: var(--font-hand);
+  font-size: 11px;
+}
+
+.microcard-choice-time {
+  color: var(--faint);
+  font-size: 9px;
+}
+
+.microcard-choice strong {
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.microcard-choice-gap {
+  flex: 1;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.microcard-choice-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-size: 10px;
+}
+
+.microcard-study {
+  margin-top: 16px;
+}
+
+.microcard-study-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.microcard-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+}
+
+.microcard-duration {
+  color: var(--faint);
+  font-family: var(--font-hand);
+  font-size: 10px;
+}
+
+.microcard-study h3 {
+  margin: 13px 0 0;
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: 23px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.microcard-gap {
+  margin: 5px 0 0;
+  color: var(--faint);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+.microcard-content {
+  margin-top: 15px;
+  padding: 15px 16px;
+  border-left: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.microcard-content .md-content {
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.microcard-content .md-content > :first-child {
+  margin-top: 0;
+}
+
+.microcard-content .md-content > :last-child {
+  margin-bottom: 0;
+}
+
+.microcard-question {
+  margin-top: 17px;
+}
+
+.microcard-question label {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.65;
+}
+
+.microcard-question textarea {
+  display: block;
+  width: 100%;
+  min-height: 92px;
+  margin-top: 9px;
+  padding: 10px 12px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.microcard-question textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.microcard-question textarea:disabled {
+  opacity: 0.72;
+}
+
+.microcard-question-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.microcard-required {
+  color: var(--faint);
+  font-size: 9.5px;
+}
+
+.microcard-submit {
+  flex: none;
+  padding: 7px 15px;
+  font-size: 11px;
+}
+
+.microcard-warning {
+  margin: 8px 0 0;
+  color: var(--accent);
+  font-size: 10px;
+}
+
+.microcard-result {
+  margin-top: 18px;
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.microcard-result.is-understood {
+  border-color: var(--line-strong);
+}
+
+.microcard-result-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.microcard-result-head > span:first-child {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.microcard-result.is-understood .microcard-result-head > span:first-child {
+  color: var(--accent);
+}
+
+.microcard-score {
+  margin-left: auto;
+  color: var(--faint);
+  font-family: var(--font-hand);
+  font-size: 11px;
+}
+
+.microcard-feedback {
+  margin: 9px 0 0;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  line-height: 1.8;
+}
+
+.microcard-missing {
+  margin: 7px 0 0;
+  padding-left: 17px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.7;
+}
+
+.microcard-next {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.microcard-next .ink-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  font-size: 11px;
+}
+
+.microcard-next--split .ink-button {
+  margin-left: auto;
+}
+
+.microcard-sent {
+  margin: 8px 0 0;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+@media (max-width: 760px) {
+  .microcard-panel {
+    padding: 15px 15px 17px;
+  }
+
+  .microcard-choices {
+    grid-template-columns: 1fr;
+  }
+
+  .microcard-choice {
+    min-height: 0;
+  }
+
+  .microcard-choice-gap {
+    flex: none;
+  }
+
+  .microcard-choice-open {
+    margin-top: 3px;
+  }
+
+  .microcard-question-actions {
+    align-items: flex-end;
+  }
+
+  .microcard-required {
+    max-width: 55%;
+    line-height: 1.5;
+  }
+
+  .microcard-next--split .ink-button {
+    margin-left: 0;
+  }
+}
+

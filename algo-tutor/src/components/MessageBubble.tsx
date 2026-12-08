@@ -1,35 +1,49 @@
 import { useState } from 'react';
 import { Check, Copy, StickyNote } from 'lucide-react';
-import type { ChatMessage, Mastery, Session } from '../types';
+import type {
+  ChatMessage,
+  Mastery,
+  MicroCard,
+  MicroCardSet,
+  ModelConfig,
+  Session,
+} from '../types';
 import { MASTERY_META } from '../types';
 import { describeKnowledgeResult, parseAssistantContent } from '../lib/protocol';
 import { copyText } from '../lib/utils';
 import { Markdown } from './Markdown';
 import { KnowledgePanel } from './KnowledgePanel';
+import { MicroCardCoach } from './MicroCardCoach';
 import { BrandMark } from './Brand';
 import { AttachmentList } from './AttachmentList';
 
 interface MessageBubbleProps {
   message: ChatMessage;
   session: Session;
+  config: ModelConfig | null;
   isStreaming: boolean;
   isKnowledgeOwner: boolean;
   onSelectMastery: (id: number, mastery: Mastery) => void;
   onSubmitKnowledge: () => void;
   onAllNone: () => void;
   onOpenNote: () => void;
+  onSendCardMessage: (message: string) => void;
+  onQueueMicroCard: (set: MicroCardSet, card: MicroCard) => void;
   onToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
 export function MessageBubble({
   message,
   session,
+  config,
   isStreaming,
   isKnowledgeOwner,
   onSelectMastery,
   onSubmitKnowledge,
   onAllNone,
   onOpenNote,
+  onSendCardMessage,
+  onQueueMicroCard,
   onToast,
 }: MessageBubbleProps) {
   const [copied, setCopied] = useState(false);
@@ -125,6 +139,16 @@ export function MessageBubble({
             onSelect={onSelectMastery}
             onAllNone={onAllNone}
             onSubmit={onSubmitKnowledge}
+          />
+        )}
+
+        {!isStreaming && parsed.microCards && (
+          <MicroCardCoach
+            data={parsed.microCards}
+            config={config}
+            onSendMessage={onSendCardMessage}
+            onQueueCard={onQueueMicroCard}
+            onToast={onToast}
           />
         )}
 

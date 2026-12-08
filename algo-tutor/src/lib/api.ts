@@ -1,5 +1,6 @@
 import type {
   ApiMessage,
+  MicroCard,
   ModelConfig,
   ReviewCard,
   ReviewCardDraft,
@@ -339,6 +340,38 @@ export async function gradeReviewAnswer(
   const payload = (await response.json()) as { grade?: ReviewGrade };
   if (!payload?.grade) {
     throw new ChatApiError('AI 没有返回批改结果，请稍后重试。', 502, 'empty_review_grade');
+  }
+  return payload.grade;
+}
+
+/**
+ * 定向知识卡的微型提取问题也走复习卡批改协议：
+ * 复用 AI 对“用户是否真正理解”的判断，不额外维护一套批改逻辑。
+ */
+export async function gradeMicroCard(
+  config: ModelConfig,
+  card: MicroCard,
+  answer: string,
+): Promise<ReviewGrade> {
+  const response = await fetch('/api/review/grade', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      config: toConfigPayload(config),
+      card: {
+        mode: 'explain',
+        title: card.title,
+        prompt: card.question,
+        reference: card.reference || card.content,
+        rubric: card.rubric || [],
+      },
+      answer,
+    }),
+  });
+  if (!response.ok) throw await parseErrorResponse(response);
+  const payload = (await response.json()) as { grade?: ReviewGrade };
+  if (!payload?.grade) {
+    throw new ChatApiError('AI 没有返回评估结果，请稍后重试。', 502, 'empty_microcard_grade');
   }
   return payload.grade;
 }

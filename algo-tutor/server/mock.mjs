@@ -530,6 +530,30 @@ function buildNote(problem, messages) {
   ].join('\n');
 }
 
+/** 演示模式：用当前题目的知识点生成 2-3 张定向知识卡。 */
+function buildMockMicroCards(problem) {
+  const points = pickPoints(problem).slice(0, 3);
+  const cards = points.map((point, index) => ({
+    id: index + 1,
+    title: point.name,
+    gap: point.role || '这个知识点在本题中的作用还不够清楚',
+    seconds: 45,
+    content: `先只抓这个知识点在本题里的职责：${point.role || point.name}。把它和题目中的一步操作对应起来，不要急着背完整解法。`,
+    question: `用你自己的话说说：${point.name}在这道题里负责什么？`,
+    reference: point.role || `${point.name}是这道题的关键步骤之一。`,
+    rubric: [`说清 ${point.name} 的作用`, '能把它对应到题目中的操作'],
+  }));
+  return [
+    `先诊断一下：你可能卡在「${points[0]?.name || '知识点应用'}」这一层。`,
+    '',
+    '```microcards',
+    JSON.stringify({ diagnosis: points[0]?.role || '先补一个最小的知识缺口。', cards }),
+    '```',
+    '',
+    '先选一张最接近你卡点的卡，读完回答卡片末尾的问题。',
+  ].join('\n');
+}
+
 /** 生成一段演示回复的完整文本。 */
 export function buildMockReply(messages) {
   const all = Array.isArray(messages) ? messages : [];
@@ -552,7 +576,16 @@ export function buildMockReply(messages) {
   if (/(^|[，。\s])(完成|做完了|写完了|搞定)([，。！\s]|$)/.test(userText) || /生成.*笔记/.test(userText)) {
     return buildNote(problem, all);
   }
-  if (/```(?:python|js|javascript|java|cpp|c\+\+|ts|typescript)/i.test(userText)) {
+  if (/直接讲解|不要生成.*卡|别生成.*卡/.test(userText)) {
+    return buildHint(problem);
+  }
+  const cardContinuation = /已经理解了知识卡|回到原题，用提问引导/.test(userText);
+  const looksLikeCode = /```(?:python|js|javascript|java|cpp|c\+\+|ts|typescript|c)/i.test(userText);
+  const looksStuck = /提示|没有思路|不会做|卡住|help|不懂|没理解|更基础/i.test(userText);
+  if (!cardContinuation && (looksLikeCode || looksStuck)) {
+    return buildMockMicroCards(problem);
+  }
+  if (/```(?:python|js|javascript|java|cpp|c\+\+|ts|typescript|c)/i.test(userText)) {
     return buildCodeReview(userText, problem);
   }
   if (hasImage) {

@@ -4,9 +4,12 @@ import type {
   KnowledgePoint,
   Mastery,
   MessageAttachment,
+  MicroCard,
+  MicroCardSet,
   ModelConfig,
   Note,
   ReviewCard,
+  ReviewCardDraft,
   ReviewGrade,
   ReviewRating,
   Session,
@@ -722,6 +725,40 @@ export default function App() {
     });
   };
 
+  const handleSendCardMessage = (text: string) => {
+    if (!activeSession) return;
+    if (isStreamingElsewhere || activeStreamRef.current) {
+      addToast('当前还有一轮生成在进行中，请先停止或稍候。', 'info');
+      return;
+    }
+    if (!ensureConfig()) return;
+    sendTurn(activeSession, text, 'text', { pendingNote: false });
+  };
+
+  const handleQueueMicroCard = (set: MicroCardSet, card: MicroCard) => {
+    if (!activeSession) return;
+    const draft: ReviewCardDraft = {
+      mode: 'explain',
+      title: card.title.slice(0, 80),
+      prompt: card.question,
+      reference: card.reference || card.content,
+      ...(card.hints?.length ? { hints: card.hints } : {}),
+      ...(card.rubric?.length ? { rubric: card.rubric } : {}),
+      pointName: (set.diagnosis || card.title).slice(0, 80),
+    };
+    setReviewCards((previous) => {
+      if (
+        previous.some(
+          (item) => item.sessionId === activeSession.id && item.prompt === draft.prompt,
+        )
+      ) {
+        return previous;
+      }
+      return [...previous, createReviewCardFromDraft(draft, activeSession)];
+    });
+    addToast('知识卡已加入复习队列。', 'success');
+  };
+
   const handleNewSession = () => {
     setActiveSessionId(null);
     setDraft('');
@@ -929,11 +966,14 @@ export default function App() {
             <ChatView
               key={activeSession.id}
               session={activeSession}
+              config={activeConfig}
               streamingMessageId={isStreamingHere ? (streaming?.messageId ?? null) : null}
               onSelectMastery={handleSelectMastery}
               onSubmitKnowledge={handleSubmitKnowledge}
               onAllNone={handleAllNone}
               onOpenNote={handleOpenNote}
+              onSendCardMessage={handleSendCardMessage}
+              onQueueMicroCard={handleQueueMicroCard}
               onToast={addToast}
             />
           ) : (

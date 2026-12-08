@@ -1,27 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
-import type { Mastery, Session } from '../types';
+import type { Mastery, MicroCard, MicroCardSet, ModelConfig, Session } from '../types';
 import { findKnowledgeOwnerMessage } from '../lib/protocol';
 import { formatFullDate } from '../lib/utils';
 import { MessageBubble } from './MessageBubble';
 
 interface ChatViewProps {
   session: Session;
+  config: ModelConfig | null;
   streamingMessageId: string | null;
   onSelectMastery: (id: number, mastery: Mastery) => void;
   onSubmitKnowledge: () => void;
   onAllNone: () => void;
   onOpenNote: () => void;
+  onSendCardMessage: (message: string) => void;
+  onQueueMicroCard: (set: MicroCardSet, card: MicroCard) => void;
   onToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
 export function ChatView({
   session,
+  config,
   streamingMessageId,
   onSelectMastery,
   onSubmitKnowledge,
   onAllNone,
   onOpenNote,
+  onSendCardMessage,
+  onQueueMicroCard,
   onToast,
 }: ChatViewProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -92,12 +98,15 @@ export function ChatView({
               key={message.id}
               message={message}
               session={session}
+              config={config}
               isStreaming={streamingMessageId === message.id}
               isKnowledgeOwner={knowledgeOwner?.id === message.id}
               onSelectMastery={onSelectMastery}
               onSubmitKnowledge={onSubmitKnowledge}
               onAllNone={onAllNone}
               onOpenNote={onOpenNote}
+              onSendCardMessage={onSendCardMessage}
+              onQueueMicroCard={onQueueMicroCard}
               onToast={onToast}
             />
           ))}
