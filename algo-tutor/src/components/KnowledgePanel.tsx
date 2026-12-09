@@ -99,7 +99,13 @@ export function KnowledgePanel({
             </div>
           </footer>
           <p className="knowledge-legend">
-            高：能独立讲清并写出 · 中：知道思路但需提示 · 低：听过但写不出 · 不会：没接触
+            {['高：能独立讲清并写出', '中：知道思路但需提示', '低：听过但写不出', '不会：没接触'].map(
+              (item) => (
+                <span className="knowledge-legend-item" key={item}>
+                  {item}
+                </span>
+              ),
+            )}
           </p>
         </>
       )}

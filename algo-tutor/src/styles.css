@@ -1993,12 +1993,19 @@ button:focus:not(:focus-visible) {
 }
 
 .knowledge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 12px;
   margin: 9px 0 0;
   color: var(--faint);
   font-family: var(--font-hand);
   font-size: 10.5px;
   line-height: 1.7;
   letter-spacing: 0.02em;
+}
+
+.knowledge-legend-item {
+  white-space: nowrap;
 }
 
 .knowledge-submit {
