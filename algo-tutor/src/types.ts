@@ -44,6 +44,8 @@ export interface KnowledgePoint {
   name: string;
   /** 这个知识点在本题中承担的具体作用，用于帮助自评和后续复习。 */
   role?: string;
+  /** 行为化自检问题：让用户判断自己能否独立完成该知识点在本题中的动作。 */
+  check?: string;
   mastery?: Mastery;
 }
 
@@ -202,8 +204,8 @@ export const MASTERY_META: Record<
   Mastery,
   { label: string; short: string; hint: string; tone: string }
 > = {
-  high: { label: '高', short: '高', hint: '掌握扎实，可快速过', tone: 'high' },
-  medium: { label: '中', short: '中', hint: '会用但不够稳', tone: 'medium' },
-  low: { label: '低', short: '低', hint: '需要再讲一遍', tone: 'low' },
-  none: { label: '不会', short: '不会', hint: '从零开始讲', tone: 'none' },
+  high: { label: '高', short: '高', hint: '能独立讲清并写出', tone: 'high' },
+  medium: { label: '中', short: '中', hint: '知道思路，但需要提示', tone: 'medium' },
+  low: { label: '低', short: '低', hint: '听过，自己写不出来', tone: 'low' },
+  none: { label: '不会', short: '不会', hint: '没接触过', tone: 'none' },
 };

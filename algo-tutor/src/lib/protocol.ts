@@ -56,6 +56,14 @@ function cleanKnowledgeRole(raw: unknown): string {
     .slice(0, 60);
 }
 
+function cleanKnowledgeCheck(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/^\s*(?:自检|自测|check|selfcheck)\s*[:：]\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 48);
+}
+
 function parseKnowledgeJson(raw: string): KnowledgePoint[] {
   const text = String(raw || '')
     .trim()
@@ -79,7 +87,15 @@ function parseKnowledgeJson(raw: string): KnowledgePoint[] {
   for (let index = 0; index < candidate.length; index += 1) {
     const item = candidate[index];
     if (!item || typeof item !== 'object') continue;
-    const record = item as { name?: unknown; id?: unknown; role?: unknown; usage?: unknown; purpose?: unknown };
+    const record = item as {
+      name?: unknown;
+      id?: unknown;
+      role?: unknown;
+      usage?: unknown;
+      purpose?: unknown;
+      check?: unknown;
+      selfCheck?: unknown;
+    };
     const name = String(record.name ?? '').trim();
     if (!name) continue;
     let id = Number(record.id);
@@ -89,7 +105,13 @@ function parseKnowledgeJson(raw: string): KnowledgePoint[] {
     }
     usedIds.add(id);
     const role = cleanKnowledgeRole(record.role ?? record.usage ?? record.purpose);
-    points.push({ id, name: name.slice(0, 40), ...(role ? { role } : {}) });
+    const check = cleanKnowledgeCheck(record.check ?? record.selfCheck);
+    points.push({
+      id,
+      name: name.slice(0, 40),
+      ...(role ? { role } : {}),
+      ...(check ? { check } : {}),
+    });
     if (points.length >= 10) break;
   }
   return points;

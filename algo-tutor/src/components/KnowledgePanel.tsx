@@ -41,6 +41,12 @@ export function KnowledgePanel({
                   {point.role}
                 </span>
               )}
+              {point.check && (
+                <span className="knowledge-check" title={point.check}>
+                  <span className="knowledge-check-mark">自检</span>
+                  {point.check}
+                </span>
+              )}
             </div>
             <div
               className="mastery-switch"
@@ -73,24 +79,29 @@ export function KnowledgePanel({
       {submitted ? (
         <p className="knowledge-done">已记下。助教会从你最不确定的地方讲起。</p>
       ) : (
-        <footer className="knowledge-footer">
-          <button type="button" className="link-button" onClick={onAllNone}>
-            全选不会
-          </button>
-          <div className="knowledge-actions">
-            <span className="knowledge-progress">
-              {selectedCount} / {points.length}
-            </span>
-            <button
-              type="button"
-              className="ink-button knowledge-submit"
-              disabled={!allSelected}
-              onClick={onSubmit}
-            >
-              {allSelected ? '确认' : '选择…'}
+        <>
+          <footer className="knowledge-footer">
+            <button type="button" className="link-button" onClick={onAllNone}>
+              全选不会
             </button>
-          </div>
-        </footer>
+            <div className="knowledge-actions">
+              <span className="knowledge-progress">
+                {selectedCount} / {points.length}
+              </span>
+              <button
+                type="button"
+                className="ink-button knowledge-submit"
+                disabled={!allSelected}
+                onClick={onSubmit}
+              >
+                {allSelected ? '确认' : '选择…'}
+              </button>
+            </div>
+          </footer>
+          <p className="knowledge-legend">
+            高：能独立讲清并写出 · 中：知道思路但需提示 · 低：听过但写不出 · 不会：没接触
+          </p>
+        </>
       )}
     </section>
   );

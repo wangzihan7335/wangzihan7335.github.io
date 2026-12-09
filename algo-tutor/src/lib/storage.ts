@@ -75,6 +75,10 @@ function normalizeKnowledgePoint(raw: unknown): KnowledgePoint | null {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 60);
+  const check = String(item.check || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 48);
   const mastery: Mastery | undefined =
     item.mastery === 'high' ||
     item.mastery === 'medium' ||
@@ -86,6 +90,7 @@ function normalizeKnowledgePoint(raw: unknown): KnowledgePoint | null {
     id: Number(item.id) || 0,
     name: name.slice(0, 40),
     ...(role ? { role } : {}),
+    ...(check ? { check } : {}),
     ...(mastery ? { mastery } : {}),
   };
 }
