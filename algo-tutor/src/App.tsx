@@ -54,6 +54,8 @@ import { SettingsModal } from './components/SettingsModal';
 import { NoteDrawer } from './components/NoteDrawer';
 import { QuestionSheet } from './components/QuestionSheet';
 import { ReviewWorkspace } from './components/ReviewWorkspace';
+import { MasteryWorkspace } from './components/MasteryWorkspace';
+import { CommandPalette } from './components/CommandPalette';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ToastStack } from './components/ToastStack';
 import { cn } from './lib/utils';
@@ -120,6 +122,8 @@ export default function App() {
   const [noteOpen, setNoteOpen] = useState(false);
   const [questionOpen, setQuestionOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [masteryOpen, setMasteryOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [reviewGenerating, setReviewGenerating] = useState(false);
   const [reviewClock, setReviewClock] = useState(() => Date.now());
   const [deleteTarget, setDeleteTarget] = useState<Session | null>(null);
@@ -225,6 +229,17 @@ export default function App() {
   const toggleTheme = () => setTheme((current) => (current === 'light' ? 'dark' : 'light'));
 
   useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
     if (!isMobile) setMobileSidebarOpen(false);
   }, [isMobile]);
 
@@ -238,6 +253,8 @@ export default function App() {
       noteOpen ||
       questionOpen ||
       reviewOpen ||
+      masteryOpen ||
+      paletteOpen ||
       Boolean(deleteTarget) ||
       mobileSidebarOpen;
     if (!overlaysOpen) return;
@@ -246,7 +263,16 @@ export default function App() {
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [settingsOpen, noteOpen, questionOpen, reviewOpen, deleteTarget, mobileSidebarOpen]);
+  }, [
+    settingsOpen,
+    noteOpen,
+    questionOpen,
+    reviewOpen,
+    masteryOpen,
+    paletteOpen,
+    deleteTarget,
+    mobileSidebarOpen,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -881,6 +907,36 @@ export default function App() {
     setMobileSidebarOpen(false);
   };
 
+  const handleOpenMastery = () => {
+    setPaletteOpen(false);
+    setMobileSidebarOpen(false);
+    setMasteryOpen(true);
+  };
+
+  const handleOpenSessionFromMastery = (id: string) => {
+    setMasteryOpen(false);
+    handleSelectSession(id);
+  };
+
+  const handleOpenNoteForSession = (id: string) => {
+    const target = sessions.find((session) => session.id === id);
+    if (!target?.note) return;
+    setPaletteOpen(false);
+    setMasteryOpen(false);
+    setActiveSessionId(id);
+    setNoteOpen(true);
+    setMobileSidebarOpen(false);
+  };
+
+  const handleQuickAsk = (question: string) => {
+    const trimmed = question.trim();
+    if (!trimmed) return;
+    setPaletteOpen(false);
+    setMobileSidebarOpen(false);
+    const baseSession = createSession(makeFallbackTitle(trimmed));
+    sendTurn(baseSession, trimmed, 'text', { replyMode: 'quick' });
+  };
+
   const handleRenameSession = (id: string, title: string) => {
     const cleaned = title.trim().slice(0, 30);
     if (!cleaned) {
@@ -1050,6 +1106,8 @@ export default function App() {
         onOpenSettings={handleOpenSettings}
         reviewDueCount={dueCards.length}
         onOpenReview={handleOpenReview}
+        onOpenMastery={handleOpenMastery}
+        onOpenPalette={() => setPaletteOpen(true)}
       />
 
       {mobileSidebarOpen && (
@@ -1073,6 +1131,7 @@ export default function App() {
           onOpenSettings={handleOpenSettings}
           onOpenNote={handleOpenNote}
           onOpenQuestion={handleOpenQuestion}
+          onOpenPalette={() => setPaletteOpen(true)}
         />
 
         <div className="main-body">
@@ -1154,6 +1213,28 @@ export default function App() {
         onGenerate={handleGenerateReviewCards}
         onRate={handleRateReviewCard}
         onToast={addToast}
+      />
+
+      <MasteryWorkspace
+        open={masteryOpen}
+        sessions={sessions}
+        onClose={() => setMasteryOpen(false)}
+        onOpenSession={handleOpenSessionFromMastery}
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        sessions={sessions}
+        reviewCards={reviewCards}
+        onClose={() => setPaletteOpen(false)}
+        onNewSession={handleNewSession}
+        onOpenReview={handleOpenReview}
+        onOpenMastery={handleOpenMastery}
+        onOpenSettings={handleOpenSettings}
+        onToggleTheme={toggleTheme}
+        onSelectSession={handleSelectSession}
+        onOpenNote={handleOpenNoteForSession}
+        onQuickAsk={handleQuickAsk}
       />
 
       <ConfirmDialog

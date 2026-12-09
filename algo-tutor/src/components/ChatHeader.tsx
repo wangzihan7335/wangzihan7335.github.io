@@ -1,4 +1,4 @@
-import { BookOpen, Menu, Moon, PanelLeftOpen, StickyNote, Sun } from 'lucide-react';
+import { BookOpen, Menu, Moon, PanelLeftOpen, Search, StickyNote, Sun } from 'lucide-react';
 import type { ModelConfig, Session, Theme } from '../types';
 import { cn } from '../lib/utils';
 import { findOriginalQuestion } from '../lib/question';
@@ -14,6 +14,7 @@ interface ChatHeaderProps {
   onOpenSettings: () => void;
   onOpenNote: () => void;
   onOpenQuestion: () => void;
+  onOpenPalette: () => void;
 }
 
 export function ChatHeader({
@@ -27,6 +28,7 @@ export function ChatHeader({
   onOpenSettings,
   onOpenNote,
   onOpenQuestion,
+  onOpenPalette,
 }: ChatHeaderProps) {
   const note = session?.note;
   const originalQuestion = findOriginalQuestion(session);
@@ -55,6 +57,16 @@ export function ChatHeader({
         </div>
 
         <div className="chat-header-right">
+          <button
+            type="button"
+            className="icon-button header-search"
+            onClick={onOpenPalette}
+            title="全局搜索（Ctrl K）"
+            aria-label="全局搜索"
+          >
+            <Search size={15} />
+          </button>
+
           <button
             type="button"
             className="theme-toggle"

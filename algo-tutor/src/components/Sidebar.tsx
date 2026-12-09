@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpenCheck,
+  Map as MapIcon,
   MoreHorizontal,
   PanelLeftClose,
   PencilLine,
@@ -38,6 +39,8 @@ interface SidebarProps {
   onOpenSettings: () => void;
   reviewDueCount: number;
   onOpenReview: () => void;
+  onOpenMastery: () => void;
+  onOpenPalette: () => void;
 }
 
 interface Section {
@@ -80,6 +83,8 @@ export function Sidebar({
   onOpenSettings,
   reviewDueCount,
   onOpenReview,
+  onOpenMastery,
+  onOpenPalette,
 }: SidebarProps) {
   const [query, setQuery] = useState('');
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -97,23 +102,6 @@ export function Sidebar({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen, onCloseMobile]);
-
-  useEffect(() => {
-    if (isMobile) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        if (showRail) {
-          onToggleCollapse();
-          window.setTimeout(() => searchRef.current?.focus(), 120);
-        } else {
-          searchRef.current?.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isMobile, showRail, onToggleCollapse]);
 
   useEffect(() => {
     if (!menuFor) return;
@@ -189,6 +177,16 @@ export function Sidebar({
     if (isMobile) onCloseMobile();
   };
 
+  const handleOpenMastery = () => {
+    onOpenMastery();
+    if (isMobile) onCloseMobile();
+  };
+
+  const handleOpenPalette = () => {
+    onOpenPalette();
+    if (isMobile) onCloseMobile();
+  };
+
   if (showRail) {
     return (
       <aside className="sidebar sidebar-rail" aria-label="侧边栏（已折叠）">
@@ -208,11 +206,9 @@ export function Sidebar({
           <button
             type="button"
             className="rail-button"
-            onClick={() => {
-              onToggleCollapse();
-              window.setTimeout(() => searchRef.current?.focus(), 120);
-            }}
-            title="搜索会话（Ctrl K）"
+            onClick={handleOpenPalette}
+            title="全局搜索（Ctrl K）"
+            aria-label="全局搜索"
           >
             <Search size={18} />
           </button>
@@ -226,6 +222,15 @@ export function Sidebar({
             {reviewDueCount > 0 && (
               <span className="rail-review-count">{reviewDueCount > 9 ? '9+' : reviewDueCount}</span>
             )}
+          </button>
+          <button
+            type="button"
+            className="rail-button"
+            onClick={handleOpenMastery}
+            title="知识地图"
+            aria-label="知识地图"
+          >
+            <MapIcon size={18} />
           </button>
         </div>
         <div className="rail-spacer" />
@@ -277,13 +282,24 @@ export function Sidebar({
           {reviewDueCount > 0 && <span className="review-entry-count">{reviewDueCount}</span>}
         </button>
 
+        <button type="button" className="review-entry-button" onClick={handleOpenMastery}>
+          <MapIcon size={14} />
+          <span>知识地图</span>
+        </button>
+
+        <button type="button" className="review-entry-button" onClick={handleOpenPalette}>
+          <Search size={14} />
+          <span>全局搜索</span>
+          <span className="palette-entry-hint">Ctrl K</span>
+        </button>
+
         <label className="session-search">
           <Search size={13} />
           <input
             ref={searchRef}
             type="search"
             value={query}
-            placeholder="搜索题目"
+            placeholder="筛选题目"
             onChange={(event) => setQuery(event.target.value)}
             aria-label="搜索历史题目"
           />
