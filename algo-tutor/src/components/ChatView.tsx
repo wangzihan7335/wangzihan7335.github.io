@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
-import type { Mastery, MicroCard, MicroCardSet, ModelConfig, Session } from '../types';
+import type {
+  EffectiveReplyMode,
+  Mastery,
+  MicroCard,
+  MicroCardSet,
+  ModelConfig,
+  Session,
+} from '../types';
 import { findKnowledgeOwnerMessage } from '../lib/protocol';
 import { formatFullDate } from '../lib/utils';
 import { MessageBubble } from './MessageBubble';
@@ -15,6 +22,8 @@ interface ChatViewProps {
   onOpenNote: () => void;
   onSendCardMessage: (message: string) => void;
   onQueueMicroCard: (set: MicroCardSet, card: MicroCard) => void;
+  onQuickFollowUp: (text: string, mode: EffectiveReplyMode) => void;
+  onCorrectMode: (messageId: string, mode: EffectiveReplyMode) => void;
   onToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
@@ -28,6 +37,8 @@ export function ChatView({
   onOpenNote,
   onSendCardMessage,
   onQueueMicroCard,
+  onQuickFollowUp,
+  onCorrectMode,
   onToast,
 }: ChatViewProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -107,6 +118,8 @@ export function ChatView({
               onOpenNote={onOpenNote}
               onSendCardMessage={onSendCardMessage}
               onQueueMicroCard={onQueueMicroCard}
+              onQuickFollowUp={onQuickFollowUp}
+              onCorrectMode={onCorrectMode}
               onToast={onToast}
             />
           ))}

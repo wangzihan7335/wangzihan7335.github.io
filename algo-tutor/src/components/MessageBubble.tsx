@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Check, Copy, StickyNote } from 'lucide-react';
+import { Check, ChevronDown, Copy, StickyNote } from 'lucide-react';
 import type {
   ChatMessage,
+  EffectiveReplyMode,
   Mastery,
   MicroCard,
   MicroCardSet,
@@ -10,7 +11,7 @@ import type {
 } from '../types';
 import { MASTERY_META } from '../types';
 import { describeKnowledgeResult, parseAssistantContent } from '../lib/protocol';
-import { MODE_BADGES } from '../lib/profile';
+import { FOLLOW_UPS, MODE_BADGES } from '../lib/profile';
 import { copyText } from '../lib/utils';
 import { Markdown } from './Markdown';
 import { KnowledgePanel } from './KnowledgePanel';
@@ -30,6 +31,8 @@ interface MessageBubbleProps {
   onOpenNote: () => void;
   onSendCardMessage: (message: string) => void;
   onQueueMicroCard: (set: MicroCardSet, card: MicroCard) => void;
+  onQuickFollowUp: (text: string, mode: EffectiveReplyMode) => void;
+  onCorrectMode: (messageId: string, mode: EffectiveReplyMode) => void;
   onToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
@@ -45,12 +48,16 @@ export function MessageBubble({
   onOpenNote,
   onSendCardMessage,
   onQueueMicroCard,
+  onQuickFollowUp,
+  onCorrectMode,
   onToast,
 }: MessageBubbleProps) {
   const [copied, setCopied] = useState(false);
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const isNoteSource = Boolean(
     session.note?.sourceMessageId && session.note.sourceMessageId === message.id,
   );
+  const isLastMessage = session.messages[session.messages.length - 1]?.id === message.id;
 
   if (message.role === 'user') {
     if (message.kind === 'knowledge-result') {
@@ -110,9 +117,45 @@ export function MessageBubble({
       <div className="assistant-head">
         <BrandMark size={17} />
         <span className="assistant-name">拾阶</span>
-        {message.replyMode && (
-          <span className="mode-badge">{MODE_BADGES[message.replyMode]}</span>
-        )}
+        {message.replyMode &&
+          (isLastMessage && !isStreaming && !message.error && !message.stopped ? (
+            <span className="mode-badge-wrap">
+              <button
+                type="button"
+                className="mode-badge is-button"
+                onClick={() => setModeMenuOpen((open) => !open)}
+                aria-haspopup="menu"
+                aria-expanded={modeMenuOpen}
+                title="回答方式不对？点这里换一种"
+              >
+                {MODE_BADGES[message.replyMode]}
+                <ChevronDown size={11} />
+              </button>
+              {modeMenuOpen && (
+                <div className="mode-menu" role="menu" aria-label="换个回答方式">
+                  <span className="mode-menu-label">换个回答方式</span>
+                  {(Object.keys(MODE_BADGES) as EffectiveReplyMode[])
+                    .filter((mode) => mode !== message.replyMode)
+                    .map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        role="menuitem"
+                        className="mode-menu-item"
+                        onClick={() => {
+                          setModeMenuOpen(false);
+                          onCorrectMode(message.id, mode);
+                        }}
+                      >
+                        {MODE_BADGES[mode]}
+                      </button>
+                    ))}
+                </div>
+              )}
+            </span>
+          ) : (
+            <span className="mode-badge">{MODE_BADGES[message.replyMode]}</span>
+          ))}
         {isStreaming && <span className="live-badge">正在想…</span>}
         {isNoteSource && !isStreaming && (
           <button type="button" className="note-inline-badge" onClick={onOpenNote}>
@@ -189,6 +232,27 @@ export function MessageBubble({
             )}
           </div>
         )}
+
+        {isLastMessage &&
+          !isStreaming &&
+          message.replyMode &&
+          !message.error &&
+          !message.stopped &&
+          cleanContent && (
+            <div className="follow-up-row">
+              <span className="follow-up-label">接着问</span>
+              {FOLLOW_UPS[message.replyMode].map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  className="follow-up-chip"
+                  onClick={() => onQuickFollowUp(item.text, item.mode)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
       </div>
     </article>
   );

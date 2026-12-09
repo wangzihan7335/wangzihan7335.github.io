@@ -437,6 +437,35 @@ function buildMockReview(userText, problem = '') {
   ].join('\n');
 }
 
+/** 出题/练练：给一道可动手的小任务，而不是再讲一遍知识卡。 */
+function buildMockExercise(problem, codeText) {
+  if (codeText) {
+    return [
+      '先来一道小题，别急着改代码。',
+      '',
+      '拿你刚贴的代码，用最小样例手动走一遍：',
+      '',
+      '1. 写下前 3 轮循环里，关键变量的值；',
+      '2. 指出哪一轮会提前返回，或哪一轮结果开始不对；',
+      '3. 如果找不到最小样例，就先自己造一个只有 1–2 个元素的。',
+      '',
+      '把过程发我，我帮你对。卡住了就说「给个提示」。',
+    ].join('\n');
+  }
+  const shortProblem = problem.replace(/\s+/g, ' ').trim().slice(0, 40);
+  return [
+    '先来一道小题，别急着看答案。',
+    '',
+    `用你自己的话，把「${shortProblem}」拆成 3 步，每一步写一句：`,
+    '',
+    '1. 拿到输入后先做什么；',
+    '2. 中间要维护什么状态；',
+    '3. 最后怎么得到答案。',
+    '',
+    '写完后发我，我帮你看哪一步还含糊。卡住了就说「给个提示」。',
+  ].join('\n');
+}
+
 function buildHint(problem) {
   return [
     '给你一个不涉及最终代码的提示：',
@@ -767,6 +796,11 @@ export function buildMockReply(messages) {
   const hasImage = contentHasImage(latestUser?.content);
   const firstProblem = all.find((m) => m?.role === 'user')?.content || '';
   const problem = contentToText(firstProblem);
+  const latestCodeText =
+    [...all]
+      .reverse()
+      .map((message) => contentToText(message?.content || ''))
+      .find((text) => /```/.test(text)) || '';
   const systemText = contentToText(
     all.find((m) => m?.role === 'system')?.content || '',
   );
@@ -790,14 +824,20 @@ export function buildMockReply(messages) {
       '如果还没有报错、只是结果不对，再补一句：你手动跑过哪个样例？',
     ].join('\n');
   }
-  if (mode === '代码复盘' && /```/.test(userText)) {
-    return buildMockReview(userText, problem);
+  if (mode === '代码复盘') {
+    return buildMockReview(latestCodeText || userText, problem);
   }
   if (assistantCount === 0) {
     const opening = buildOpening(problem);
     return hasImage
       ? `${opening}\n\n> 演示模型读不了图片内容。接入支持视觉的模型后可以识别截图；现在也可以把题干文字直接贴进来。`
       : opening;
+  }
+  if (/出.*题|练练/.test(userText)) {
+    return buildMockExercise(problem, latestCodeText);
+  }
+  if (/展开|细一点|再讲|给个提示|一个提示/.test(userText)) {
+    return buildHint(problem);
   }
   if (/(^|[，。\s])(完成|做完了|写完了|搞定)([，。！\s]|$)/.test(userText) || /生成.*笔记/.test(userText)) {
     return buildNote(problem, all);

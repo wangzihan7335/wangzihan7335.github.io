@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ChatMessage,
+  EffectiveReplyMode,
   KnowledgePoint,
   Mastery,
   MessageAttachment,
@@ -30,6 +31,7 @@ import { buildSystemPrompt } from './lib/prompt';
 import {
   containsCode,
   loadProfile,
+  MODE_BADGES,
   resolveReplyMode,
   saveProfile,
 } from './lib/profile';
@@ -795,6 +797,52 @@ export default function App() {
     sendTurn(activeSession, text, 'text', { pendingNote: false, replyMode: 'practice' });
   };
 
+  const handleQuickFollowUp = (text: string, mode: EffectiveReplyMode) => {
+    if (!activeSession) return;
+    if (isStreamingElsewhere || activeStreamRef.current) {
+      addToast('当前还有一轮生成在进行中，请先停止或稍候。', 'info');
+      return;
+    }
+    sendTurn(activeSession, text, 'text', {
+      pendingNote: isCompletionIntent(text),
+      replyMode: mode,
+    });
+  };
+
+  /** 点模式徽标纠正：丢掉这条回答，用同一问题按新模式重新生成。 */
+  const handleCorrectMode = (messageId: string, mode: EffectiveReplyMode) => {
+    if (!activeSession) return;
+    if (isStreamingElsewhere || activeStreamRef.current) {
+      addToast('当前还有一轮生成在进行中，请先停止或稍候。', 'info');
+      return;
+    }
+    if (!ensureConfig()) return;
+    const index = activeSession.messages.findIndex((message) => message.id === messageId);
+    if (index < 0) return;
+    let userIndex = -1;
+    for (let i = index - 1; i >= 0; i -= 1) {
+      if (activeSession.messages[i].role === 'user') {
+        userIndex = i;
+        break;
+      }
+    }
+    if (userIndex < 0) return;
+    const truncated: Session = {
+      ...activeSession,
+      messages: activeSession.messages.slice(0, userIndex + 1),
+      updatedAt: Date.now(),
+    };
+    setSessions((previous) =>
+      previous.map((session) => (session.id === truncated.id ? truncated : session)),
+    );
+    addToast(`已按「${MODE_BADGES[mode]}」重新回答。`, 'success');
+    startAssistantReply(truncated, {
+      pendingNote: false,
+      isFirstExchange: !truncated.messages.some((message) => message.role === 'assistant'),
+      replyMode: mode,
+    });
+  };
+
   const handleQueueMicroCard = (set: MicroCardSet, card: MicroCard) => {
     if (!activeSession) return;
     const draft: ReviewCardDraft = {
@@ -1040,6 +1088,8 @@ export default function App() {
               onOpenNote={handleOpenNote}
               onSendCardMessage={handleSendCardMessage}
               onQueueMicroCard={handleQueueMicroCard}
+              onQuickFollowUp={handleQuickFollowUp}
+              onCorrectMode={handleCorrectMode}
               onToast={addToast}
             />
           ) : (
