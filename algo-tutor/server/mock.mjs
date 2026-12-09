@@ -355,6 +355,88 @@ function buildCodeReview(userText, problem = '') {
   ].join('\n');
 }
 
+/** 代码复盘模式：给出完整的问题定位、修正代码和优化代码。 */
+function buildMockReview(userText, problem = '') {
+  const fence = userText.match(/```([a-zA-Z+#]*)[^\n]*\n([\s\S]*?)```/);
+  const language = (fence?.[1] || 'python').toLowerCase();
+  const code = (fence?.[2] || '').replace(/\s+$/, '');
+  const twoSum = /two_sum|twoSum/.test(code) || (/两数之和|two.?sum/i.test(cleanText(problem)) && /target/.test(code));
+
+  if (twoSum) {
+    return [
+      '### 思路分析',
+      '',
+      '你的思路是枚举所有下标对：外层固定 `i`，内层从 `i + 1` 往后找 `j`，命中 `nums[i] + nums[j] == target` 就返回。方向是对的，先把问题解出来再谈优化，这个顺序没问题。',
+      '',
+      '### 具体问题',
+      '',
+      '这段代码本身能通过大多数用例，主要问题不在正确性，而在效率：两层循环是 O(n²) 的枚举。当 `n = 10^5` 时，大约要做 10^10 次比较，会超时。',
+      '',
+      '### 按原思路修正代码',
+      '',
+      '```' + language,
+      code,
+      '```',
+      '',
+      '按原思路的版本本身是正确的，这里保留；如果实际提交仍报错，把报错信息贴给我。',
+      '',
+      '### 优化代码',
+      '',
+      '用哈希表记录「已经见过的值 → 下标」。扫描到 `x` 时，先查 `target - x` 是否出现过：',
+      '',
+      '```' + language,
+      'def two_sum(nums, target):',
+      '    seen = {}',
+      '    for i, x in enumerate(nums):',
+      '        need = target - x',
+      '        if need in seen:',
+      '            return [seen[need], i]',
+      '        seen[x] = i',
+      '    return []',
+      '```',
+      '',
+      '每个元素只进一次哈希表，时间 O(n)，空间 O(n)。',
+      '',
+      '### 边界与复杂度',
+      '',
+      '- 空数组、只有一个元素：返回 `[]`；',
+      '- 有重复值：`[3, 3]`、目标 6，第二次遇到 3 时 `need = 3` 已在表中，返回 `[0, 1]`；',
+      '- 题目保证唯一答案时不用考虑多解；若有多解，这个写法返回第一组。',
+    ].join('\n');
+  }
+
+  return [
+    '### 思路分析',
+    '',
+    '我先按你贴的代码结构看：主体是「遍历 + 条件判断」，思路可以保留，不需要推倒重写。',
+    '',
+    '### 具体问题',
+    '',
+    '演示模式不做真实的逐行静态分析，所以我不能凭空断言某一行一定有错。可以先自查这三点：',
+    '',
+    '- 循环边界是否包含等号、起止是否和题意一致；',
+    '- 每个分支是否都有返回值；',
+    '- 空输入、单元素、重复值会走到哪。',
+    '',
+    '### 按原思路修正代码',
+    '',
+    '```' + language,
+    code || '（没有识别到代码块）',
+    '```',
+    '',
+    '如果实际运行时结果不对，把「输入 / 期望输出 / 实际输出」三样贴给我，我就能定位到具体行。',
+    '',
+    '### 优化方向',
+    '',
+    '把「每次重新查找」换成一次遍历 + 哈希表 / 前缀和 / 排序双指针，通常能把 O(n²) 降到 O(n) 或 O(n log n)；具体选哪种取决于题目要求。',
+    '',
+    '### 边界与复杂度',
+    '',
+    '- 边界：空输入、单元素、重复值、全部相同；',
+    '- 复杂度：当前若有两层嵌套循环，时间是 O(n²)，空间 O(1)。',
+  ].join('\n');
+}
+
 function buildHint(problem) {
   return [
     '给你一个不涉及最终代码的提示：',
@@ -366,6 +448,128 @@ function buildHint(problem) {
     '> 初始时，我令 ______；每处理一个元素，我 ______；全部处理完后，答案是 ______。',
     '',
     '试着把这三个空填上，再贴给我。',
+  ].join('\n');
+}
+
+/** 快速了解模式：直接给答案，不铺垫、不出知识卡。 */
+function buildQuickAnswer(problem, userText) {
+  const text = cleanText(`${problem} ${userText}`);
+  const topics = [
+    [
+      /并查集|union.?find/i,
+      [
+        '一句话：**并查集用「每个元素指向一个代表元」的森林，把「两个元素是否连通」的查询摊到接近 O(1)。**',
+        '',
+        '最小例子：`parent = [0, 1, 2, 3]`，合并 1 和 2 后令 `parent[1] = 2`；此时 `find(0) != find(2)`，说明 0 和 2 还不连通。',
+        '',
+        '两个关键优化：**路径压缩**让查过的节点直接指向根；**按大小合并**让树更矮。',
+        '',
+        '易错点：只写 `find` 不做压缩会退化成链；合并时忘了先找两个元素的根。',
+      ].join('\n'),
+    ],
+    [
+      /哈希表|散列表|hash/i,
+      [
+        '一句话：**哈希表用「键 → 桶」的映射把查找、插入、删除做到平均 O(1)。**',
+        '',
+        '最小例子：`seen = {}` 记录见过的值；遍历时先查 `target - x` 是否在表里，就能一次遍历解决两数之和。',
+        '',
+        '代价：最坏情况会退化到 O(n)（大量冲突）；哈希函数要稳定，键通常要可哈希。',
+        '',
+        '易错点：先查后存，避免同一个元素被用两次。',
+      ].join('\n'),
+    ],
+    [
+      /二分|binary/i,
+      [
+        '一句话：**二分查找每次把有序区间砍掉一半，用 O(log n) 次比较定位目标。**',
+        '',
+        '最小例子：在 `[1, 3, 5, 7, 9]` 找 7：mid=5 偏小，区间缩到右半；mid=7 命中。',
+        '',
+        '统一写法：用 `left <= right` 的闭区间，或 `left < right` 的左闭右开区间，二选一后全程保持一致。',
+        '',
+        '易错点：`mid` 溢出、边界收缩写错导致死循环。',
+      ].join('\n'),
+    ],
+    [
+      /动态规划|\bdp\b/i,
+      [
+        '一句话：**动态规划把大问题拆成重叠子问题，用表保存子问题的答案，避免重复计算。**',
+        '',
+        '三步：定义状态 `dp[i]` 的含义 → 写状态转移 → 确定初始值和遍历顺序。',
+        '',
+        '最小例子：爬楼梯 `dp[i] = dp[i-1] + dp[i-2]`，`dp[0]=dp[1]=1`。',
+        '',
+        '易错点：状态含义没定义清楚就写转移；遍历顺序依赖了还没算出来的状态。',
+      ].join('\n'),
+    ],
+    [
+      /栈|stack/i,
+      [
+        '一句话：**栈是「后进先出」的结构，适合处理最近一次出现的、需要配对或回退的问题。**',
+        '',
+        '最小例子：有效括号——遇到左括号入栈，遇到右括号检查栈顶是否配对，最后栈必须为空。',
+        '',
+        '易错点：空栈时弹栈；最后忘了检查栈里还有没有剩余元素。',
+      ].join('\n'),
+    ],
+    [
+      /队列|queue/i,
+      [
+        '一句话：**队列是「先进先出」的结构，适合按层、按到达顺序处理问题。**',
+        '',
+        '最小例子：BFS 把起点入队，每次取出队首、把未访问的邻居入队，就能按距离一层层扩展。',
+        '',
+        '易错点：入队时就标记访问，而不是出队时才标记，否则同一节点会重复入队。',
+      ].join('\n'),
+    ],
+    [
+      /链表|linked.?list/i,
+      [
+        '一句话：**链表用节点和指针串起数据，插入删除 O(1)，但按下标访问要 O(n)。**',
+        '',
+        '最小例子：反转链表时用 `prev / curr / next` 三个指针，先保存 `next`，再让 `curr.next = prev`。',
+        '',
+        '易错点：改指针前没保存后继导致断链；头节点变化时忘了更新头指针。',
+      ].join('\n'),
+    ],
+    [
+      /递归|recursion/i,
+      [
+        '一句话：**递归把问题缩小成同类子问题，关键是「终止条件 + 每层做什么」。**',
+        '',
+        '最小例子：`factorial(n) = n * factorial(n-1)`，终止条件 `n <= 1` 返回 1。',
+        '',
+        '易错点：缺终止条件导致栈溢出；重复计算子问题（可改用记忆化）。',
+      ].join('\n'),
+    ],
+    [
+      /时间复杂度|复杂度|big.?o/i,
+      [
+        '一句话：**时间复杂度描述输入规模 n 变大时，运行步数的增长趋势，只看最高阶项。**',
+        '',
+        '常见排序：O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)。',
+        '',
+        '最小例子：一层 `for` 是 O(n)，两层嵌套是 O(n²)，每次砍半是 O(log n)。',
+        '',
+        '易错点：把常数当复杂度；忽略递归的调用次数和每层代价。',
+      ].join('\n'),
+    ],
+  ];
+  const hit = topics.find(([pattern]) => pattern.test(text));
+  if (hit) return hit[1];
+  const topic = clip(
+    cleanText(userText)
+      .replace(/[？?！!。]/g, '')
+      .replace(/^(请问|那|所以|我想知道)/, ''),
+    18,
+  );
+  return [
+    `一句话：**理解「${topic || '这个概念'}」，先回答三个问题：它解决什么问题、核心状态或不变量是什么、什么时候不适用。**`,
+    '',
+    '演示模式只内置了并查集、哈希表、二分、动态规划、栈、队列、链表、递归和复杂度的快速讲解；接上真实模型后，可以直接回答任意知识点。',
+    '',
+    '想看完整讲解，也可以把题目或代码贴进来。',
   ].join('\n');
 }
 
@@ -563,9 +767,31 @@ export function buildMockReply(messages) {
   const hasImage = contentHasImage(latestUser?.content);
   const firstProblem = all.find((m) => m?.role === 'user')?.content || '';
   const problem = contentToText(firstProblem);
+  const systemText = contentToText(
+    all.find((m) => m?.role === 'system')?.content || '',
+  );
+  const mode = /当前模式：([^\n（]+)/.exec(systemText)?.[1]?.trim() || '';
 
   if (extractKnowledgeResults(userText)) {
     return buildAfterKnowledge(problem, userText, all);
+  }
+  if (mode === '快速了解') {
+    return buildQuickAnswer(problem, userText);
+  }
+  if (mode === '找错误') {
+    if (/```/.test(userText)) return buildCodeReview(userText, problem);
+    return [
+      '先别急着猜。把这三样贴上来，我就能定位到具体哪一步：',
+      '',
+      '1. 出错的那段代码（整段，或能复现问题的最小片段）；',
+      '2. 你期望的输出；',
+      '3. 实际输出或报错信息。',
+      '',
+      '如果还没有报错、只是结果不对，再补一句：你手动跑过哪个样例？',
+    ].join('\n');
+  }
+  if (mode === '代码复盘' && /```/.test(userText)) {
+    return buildMockReview(userText, problem);
   }
   if (assistantCount === 0) {
     const opening = buildOpening(problem);
@@ -584,7 +810,7 @@ export function buildMockReply(messages) {
   const looksStuck = /提示|没有思路|不会做|卡住|help|不懂|没理解|更基础/i.test(userText);
   const asksFullCodeReview = /检查代码|给出.*(?:正确|优化).*代码|优化后的代码/.test(userText);
   if (!cardContinuation && looksLikeCode && asksFullCodeReview) {
-    return buildCodeReview(userText, problem);
+    return buildMockReview(userText, problem);
   }
   if (!cardContinuation && (looksLikeCode || looksStuck)) {
     return buildMockMicroCards(problem);

@@ -8,6 +8,7 @@ import type {
   MicroCardSet,
   ModelConfig,
   Note,
+  ReplyMode,
   ReviewCard,
   ReviewCardDraft,
   ReviewGrade,
@@ -15,6 +16,7 @@ import type {
   Session,
   Theme,
   Toast,
+  TutorProfile,
 } from './types';
 import {
   buildKnowledgeResultContent,
@@ -24,7 +26,13 @@ import {
   sessionToApiMessages,
 } from './lib/protocol';
 import { createId, loadPersistedData, persistData } from './lib/storage';
-import { TUTOR_SYSTEM_PROMPT } from './lib/prompt';
+import { buildSystemPrompt } from './lib/prompt';
+import {
+  containsCode,
+  loadProfile,
+  resolveReplyMode,
+  saveProfile,
+} from './lib/profile';
 import { requestReviewCards, requestTitle, streamChat, userMessageForError } from './lib/api';
 import {
   buildReviewContext,
@@ -99,6 +107,7 @@ export default function App() {
   const [sessions, setSessions] = useState<Session[]>(initial.sessions);
   const [configs, setConfigs] = useState<ModelConfig[]>(initial.configs);
   const [activeConfigId, setActiveConfigId] = useState<string | null>(initial.activeConfigId);
+  const [profile, setProfile] = useState<TutorProfile>(loadProfile);
   const [reviewCards, setReviewCards] = useState<ReviewCard[]>(initial.reviewCards);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -146,6 +155,21 @@ export default function App() {
   const activeSessionCardCount = activeSession
     ? reviewCards.filter((card) => card.sessionId === activeSession.id).length
     : 0;
+  const masteredPoints = useMemo(() => {
+    const seen = new Set<string>();
+    const names: string[] = [];
+    for (const session of sessions) {
+      for (const point of session.knowledgePoints) {
+        if (point.mastery !== 'high') continue;
+        const name = point.name.trim();
+        if (!name || seen.has(name)) continue;
+        seen.add(name);
+        names.push(name);
+        if (names.length >= 8) return names;
+      }
+    }
+    return names;
+  }, [sessions]);
   const canGenerateReview = Boolean(
     activeSession &&
       activeConfig &&
@@ -164,6 +188,10 @@ export default function App() {
     }, 160);
     return () => window.clearTimeout(timer);
   }, [sessions, configs, activeConfigId, reviewCards]);
+
+  useEffect(() => {
+    saveProfile(profile);
+  }, [profile]);
 
   useEffect(() => {
     try {
@@ -367,7 +395,7 @@ export default function App() {
 
   const startAssistantReply = (
     sessionSnapshot: Session,
-    options: { pendingNote: boolean; isFirstExchange: boolean },
+    options: { pendingNote: boolean; isFirstExchange: boolean; replyMode?: ReplyMode },
   ) => {
     if (activeStreamRef.current) {
       addToast('当前还有一轮生成在进行中，请稍候。', 'info');
@@ -378,6 +406,21 @@ export default function App() {
       return;
     }
 
+    const lastUserMessage = [...sessionSnapshot.messages]
+      .reverse()
+      .find((message) => message.role === 'user');
+    const lastUserContent = lastUserMessage?.content ?? '';
+    const lastUserHasCode =
+      containsCode(lastUserContent) ||
+      (lastUserMessage?.attachments ?? []).some(
+        (attachment) => attachment.kind === 'text' && containsCode(attachment.text ?? ''),
+      );
+    const effectiveMode = resolveReplyMode(
+      options.replyMode ?? 'auto',
+      lastUserContent,
+      lastUserHasCode,
+    );
+
     const config = activeConfig;
     const sessionId = sessionSnapshot.id;
     const assistantId = createId('msg');
@@ -387,6 +430,7 @@ export default function App() {
       content: '',
       kind: 'text',
       createdAt: Date.now(),
+      replyMode: effectiveMode,
     };
     setSessions((previous) =>
       previous.map((session) =>
@@ -404,7 +448,10 @@ export default function App() {
     activeStreamRef.current = controller;
 
     const apiMessages = [
-      { role: 'system' as const, content: TUTOR_SYSTEM_PROMPT },
+      {
+        role: 'system' as const,
+        content: buildSystemPrompt(effectiveMode, profile, masteredPoints),
+      },
       ...sessionToApiMessages(sessionSnapshot),
     ];
     let fullContent = '';
@@ -612,6 +659,7 @@ export default function App() {
       pendingNote?: boolean;
       knowledgeSubmitted?: boolean;
       attachments?: MessageAttachment[];
+      replyMode?: ReplyMode;
     } = {},
   ) => {
     if (activeStreamRef.current) {
@@ -652,10 +700,14 @@ export default function App() {
     startAssistantReply(nextSession, {
       pendingNote: Boolean(options.pendingNote),
       isFirstExchange: !baseSession.messages.some((message) => message.role === 'assistant'),
+      replyMode: options.replyMode,
     });
   };
 
-  const handleSend = (attachments: MessageAttachment[] = []): boolean => {
+  const handleSend = (
+    attachments: MessageAttachment[] = [],
+    mode: ReplyMode = 'auto',
+  ): boolean => {
     if (isStreamingElsewhere) {
       addToast('另一条会话正在生成，请等它结束或先停止。', 'info');
       return false;
@@ -671,6 +723,7 @@ export default function App() {
     const baseSession = activeSession ?? createSession(makeFallbackTitle(fallbackSource));
     sendTurn(baseSession, content, 'text', {
       attachments,
+      replyMode: mode,
       pendingNote:
         activeSession !== null &&
         activeSession.messages.some((message) => message.role === 'assistant') &&
@@ -712,7 +765,11 @@ export default function App() {
       fence,
     ].join('\n');
     const baseSession = activeSession ?? createSession('代码检查');
-    sendTurn(baseSession, content, 'text', { pendingNote: false, attachments });
+    sendTurn(baseSession, content, 'text', {
+      pendingNote: false,
+      attachments,
+      replyMode: 'auto',
+    });
     return true;
   };
 
@@ -724,6 +781,7 @@ export default function App() {
     }
     sendTurn(activeSession, text, 'text', {
       pendingNote: isCompletionIntent(text),
+      replyMode: 'practice',
     });
   };
 
@@ -734,7 +792,7 @@ export default function App() {
       return;
     }
     if (!ensureConfig()) return;
-    sendTurn(activeSession, text, 'text', { pendingNote: false });
+    sendTurn(activeSession, text, 'text', { pendingNote: false, replyMode: 'practice' });
   };
 
   const handleQueueMicroCard = (set: MicroCardSet, card: MicroCard) => {
@@ -850,6 +908,7 @@ export default function App() {
     if (!ensureConfig()) return;
     sendTurn(activeSession, buildKnowledgeResultContent(points), 'knowledge-result', {
       knowledgeSubmitted: true,
+      replyMode: 'practice',
     });
   };
 
@@ -882,9 +941,14 @@ export default function App() {
     if (!isMobile) setFocusToken((token) => token + 1);
   };
 
-  const handleSaveSettings = (nextConfigs: ModelConfig[], nextActiveId: string | null) => {
+  const handleSaveSettings = (
+    nextConfigs: ModelConfig[],
+    nextActiveId: string | null,
+    nextProfile: TutorProfile,
+  ) => {
     setConfigs(nextConfigs);
     setActiveConfigId(nextActiveId);
+    setProfile(nextProfile);
   };
 
   const hasAssistantMessage = Boolean(
@@ -1008,6 +1072,7 @@ export default function App() {
         open={settingsOpen}
         configs={configs}
         activeConfigId={activeConfig?.id ?? null}
+        profile={profile}
         onClose={() => setSettingsOpen(false)}
         onSave={handleSaveSettings}
         onToast={addToast}

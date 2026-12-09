@@ -15,18 +15,24 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import type { ModelConfig } from '../types';
+import type { ModelConfig, TutorProfile } from '../types';
 import { PROVIDER_PRESETS } from '../data/defaults';
 import { createId } from '../lib/storage';
 import { testModel, userMessageForError } from '../lib/api';
+import { TUTOR_DEPTHS, TUTOR_LEVELS } from '../lib/profile';
 import { cn } from '../lib/utils';
 
 interface SettingsModalProps {
   open: boolean;
   configs: ModelConfig[];
   activeConfigId: string | null;
+  profile: TutorProfile;
   onClose: () => void;
-  onSave: (configs: ModelConfig[], activeConfigId: string | null) => void;
+  onSave: (
+    configs: ModelConfig[],
+    activeConfigId: string | null,
+    profile: TutorProfile,
+  ) => void;
   onToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
@@ -62,11 +68,13 @@ export function SettingsModal({
   open,
   configs,
   activeConfigId,
+  profile,
   onClose,
   onSave,
   onToast,
 }: SettingsModalProps) {
   const [draftConfigs, setDraftConfigs] = useState<ModelConfig[]>([]);
+  const [draftProfile, setDraftProfile] = useState<TutorProfile>(profile);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draftActiveId, setDraftActiveId] = useState<string | null>(null);
   const [showKey, setShowKey] = useState(false);
@@ -81,6 +89,7 @@ export function SettingsModal({
     if (!open) return;
     const nextConfigs = configs.map((config) => ({ ...config }));
     setDraftConfigs(nextConfigs);
+    setDraftProfile(profile);
     const initialId = activeConfigId || nextConfigs[0]?.id || null;
     setSelectedId(initialId);
     setDraftActiveId(activeConfigId || nextConfigs[0]?.id || null);
@@ -89,7 +98,7 @@ export function SettingsModal({
     setTesting(false);
     setDeleteConfirm(false);
     setValidationError('');
-  }, [open, configs, activeConfigId]);
+  }, [open, configs, activeConfigId, profile]);
 
   useEffect(() => {
     if (!open) return;
@@ -236,7 +245,7 @@ export function SettingsModal({
       draftActiveId && cleaned.some((config) => config.id === draftActiveId)
         ? draftActiveId
         : (cleaned[0]?.id ?? null);
-    onSave(cleaned, nextActive);
+    onSave(cleaned, nextActive, draftProfile);
     onToast(cleaned.length ? '模型设置已保存。' : '已清空模型配置。', 'success');
     onClose();
   };
@@ -251,8 +260,8 @@ export function SettingsModal({
       <div className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <header className="modal-head">
           <div>
-            <h2 id="settings-title">模型</h2>
-            <p>接入任意 OpenAI 兼容接口，或直接使用演示模型。</p>
+            <h2 id="settings-title">设置</h2>
+            <p>接入模型，并设置默认的回答方式。</p>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="关闭设置">
             <X size={18} />
@@ -312,6 +321,51 @@ export function SettingsModal({
                   </button>
                 </div>
               )}
+            </div>
+
+            <div className="settings-preference">
+              <div className="settings-list-head">
+                <span>回答偏好</span>
+              </div>
+              <label className="preference-field">
+                <span>默认水平</span>
+                <select
+                  value={draftProfile.level}
+                  onChange={(event) =>
+                    setDraftProfile((current) => ({
+                      ...current,
+                      level: event.target.value as TutorProfile['level'],
+                    }))
+                  }
+                >
+                  {TUTOR_LEVELS.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="preference-field">
+                <span>讲解深度</span>
+                <select
+                  value={draftProfile.depth}
+                  onChange={(event) =>
+                    setDraftProfile((current) => ({
+                      ...current,
+                      depth: event.target.value as TutorProfile['depth'],
+                    }))
+                  }
+                >
+                  {TUTOR_DEPTHS.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="preference-hint">
+                影响所有模式的默认讲解方式，保存后生效；输入框上方仍可临时切换。
+              </p>
             </div>
 
             <div className="security-note">

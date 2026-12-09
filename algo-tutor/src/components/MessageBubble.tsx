@@ -10,6 +10,7 @@ import type {
 } from '../types';
 import { MASTERY_META } from '../types';
 import { describeKnowledgeResult, parseAssistantContent } from '../lib/protocol';
+import { MODE_BADGES } from '../lib/profile';
 import { copyText } from '../lib/utils';
 import { Markdown } from './Markdown';
 import { KnowledgePanel } from './KnowledgePanel';
@@ -109,6 +110,9 @@ export function MessageBubble({
       <div className="assistant-head">
         <BrandMark size={17} />
         <span className="assistant-name">拾阶</span>
+        {message.replyMode && (
+          <span className="mode-badge">{MODE_BADGES[message.replyMode]}</span>
+        )}
         {isStreaming && <span className="live-badge">正在想…</span>}
         {isNoteSource && !isStreaming && (
           <button type="button" className="note-inline-badge" onClick={onOpenNote}>

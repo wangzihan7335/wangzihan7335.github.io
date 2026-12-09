@@ -2,6 +2,23 @@ export type Mastery = 'high' | 'medium' | 'low' | 'none';
 
 export type MessageKind = 'text' | 'knowledge' | 'knowledge-result';
 
+/** 回答模式：自动按内容判断，其余为手动选择。 */
+export type ReplyMode = 'auto' | 'quick' | 'diagnose' | 'practice' | 'review';
+
+/** 实际生效的回答模式（auto 在前端已解析掉）。 */
+export type EffectiveReplyMode = Exclude<ReplyMode, 'auto'>;
+
+/** 用户自评的算法水平。 */
+export type TutorLevel = 'beginner' | 'intermediate' | 'advanced';
+
+/** 偏好的讲解深度。 */
+export type TutorDepth = 'brief' | 'standard' | 'deep';
+
+export interface TutorProfile {
+  level: TutorLevel;
+  depth: TutorDepth;
+}
+
 export type Theme = 'light' | 'dark';
 
 export type AttachmentKind = 'text' | 'image';
@@ -123,6 +140,8 @@ export interface ChatMessage {
   stopped?: boolean;
   /** 生成失败时的错误提示，正文可能保留部分内容。 */
   error?: string;
+  /** 这条助手回复实际使用的回答模式，用于在消息顶部显示徽标。 */
+  replyMode?: EffectiveReplyMode;
 }
 
 export interface Session {

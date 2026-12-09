@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Loader2, Paperclip } from 'lucide-react';
-import type { MessageAttachment } from '../types';
+import type { MessageAttachment, ReplyMode } from '../types';
 import {
   FILE_ACCEPT,
   MAX_ATTACHMENTS,
@@ -11,6 +11,7 @@ import {
   CODE_PROMPT_SUGGESTIONS,
   languageLabel,
 } from '../lib/code';
+import { REPLY_MODES } from '../lib/profile';
 import { cn } from '../lib/utils';
 import { AttachmentList } from './AttachmentList';
 import { CodeEditor } from './CodeEditor';
@@ -18,7 +19,7 @@ import { CodeEditor } from './CodeEditor';
 interface ComposerProps {
   value: string;
   onChange: (value: string) => void;
-  onSend: (attachments: MessageAttachment[]) => boolean;
+  onSend: (attachments: MessageAttachment[], mode: ReplyMode) => boolean;
   onSendCode: (payload: {
     code: string;
     language: CodeLanguage;
@@ -56,6 +57,7 @@ export function Composer({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [focused, setFocused] = useState(false);
   const [mode, setMode] = useState<ComposerMode>('chat');
+  const [replyMode, setReplyMode] = useState<ReplyMode>('auto');
   const [attachments, setAttachments] = useState<MessageAttachment[]>([]);
   const [isReadingFiles, setIsReadingFiles] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -100,7 +102,7 @@ export function Composer({
 
   const handleSendChat = () => {
     if (!canSendChat) return;
-    const sent = onSend(attachments);
+    const sent = onSend(attachments, replyMode);
     if (sent) setAttachments([]);
   };
 
@@ -193,6 +195,8 @@ export function Composer({
   };
 
   const hasImageAttachment = attachments.some((attachment) => attachment.kind === 'image');
+  const activeModeMeta =
+    REPLY_MODES.find((item) => item.id === replyMode) ?? REPLY_MODES[0];
 
   let placeholder = '写下题目，或说说你卡在哪一步…';
   if (hasSession) placeholder = '说说你的想法，或把代码、题目截图拖进来…';
@@ -252,6 +256,20 @@ export function Composer({
 
         {mode === 'chat' ? (
           <>
+            <div className="composer-modes" role="group" aria-label="回答方式">
+              {REPLY_MODES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={cn('mode-chip', replyMode === item.id && 'is-active')}
+                  aria-pressed={replyMode === item.id}
+                  title={item.hint}
+                  onClick={() => setReplyMode(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
             <textarea
               ref={textareaRef}
               value={value}
@@ -448,7 +466,9 @@ export function Composer({
         {mode === 'chat' ? (
           <>
             <span>Enter 发送 · Shift + Enter 换行</span>
-            <span>支持图片、文本与代码文件</span>
+            <span>
+              {activeModeMeta.label} · {activeModeMeta.hint}
+            </span>
           </>
         ) : (
           <>
