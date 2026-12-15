@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Loader2, Paperclip } from 'lucide-react';
+import { ArrowUp, Code2, Loader2, Paperclip, X } from 'lucide-react';
 import type { MessageAttachment, ReplyMode } from '../types';
+import type { IdeContext } from '../lib/ideBridge';
 import {
   FILE_ACCEPT,
   MAX_ATTACHMENTS,
@@ -32,6 +33,9 @@ interface ComposerProps {
   hasSession: boolean;
   hasAssistantMessage: boolean;
   focusToken: number;
+  ideContext?: IdeContext | null;
+  onRemoveIdeContext?: () => void;
+  replyModeRequest?: { mode: ReplyMode; token: number } | null;
   onQuickAction: (text: string) => void;
   onToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
@@ -49,6 +53,9 @@ export function Composer({
   hasSession,
   hasAssistantMessage,
   focusToken,
+  ideContext,
+  onRemoveIdeContext,
+  replyModeRequest,
   onQuickAction,
   onToast,
 }: ComposerProps) {
@@ -64,6 +71,14 @@ export function Composer({
   const [code, setCode] = useState('');
   const [codePrompt, setCodePrompt] = useState('');
   const [language, setLanguage] = useState<CodeLanguage>('python');
+  const lastReplyRequestRef = useRef(0);
+
+  useEffect(() => {
+    if (!replyModeRequest || replyModeRequest.token === lastReplyRequestRef.current) return;
+    lastReplyRequestRef.current = replyModeRequest.token;
+    setReplyMode(replyModeRequest.mode);
+    setMode('chat');
+  }, [replyModeRequest]);
 
   useEffect(() => {
     if (mode !== 'chat') return;
@@ -88,7 +103,7 @@ export function Composer({
     !isStreamingHere &&
     !isStreamingElsewhere &&
     !isReadingFiles &&
-    (value.trim().length > 0 || attachments.length > 0);
+    (value.trim().length > 0 || attachments.length > 0 || Boolean(ideContext));
 
   const canSendCode =
     !isStreamingHere && !isStreamingElsewhere && !isReadingFiles && code.trim().length > 0;
@@ -256,6 +271,34 @@ export function Composer({
 
         {mode === 'chat' ? (
           <>
+            {ideContext && (
+              <div className="ide-context-bar">
+                <span className="ide-context-chip">
+                  <Code2 size={13} />
+                  <span className="ide-context-name">{ideContext.fileName}</span>
+                  {ideContext.startLine ? (
+                    <span className="ide-context-lines">
+                      L{ideContext.startLine}
+                      {ideContext.endLine && ideContext.endLine !== ideContext.startLine
+                        ? `–${ideContext.endLine}`
+                        : ''}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="ide-context-hint">已选中代码 · 随消息发送</span>
+                {onRemoveIdeContext && (
+                  <button
+                    type="button"
+                    className="ide-context-remove"
+                    onClick={onRemoveIdeContext}
+                    aria-label="移除选中的代码"
+                    title="移除选中的代码"
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </div>
+            )}
             <div className="composer-modes" role="group" aria-label="回答方式">
               {REPLY_MODES.map((item) => (
                 <button

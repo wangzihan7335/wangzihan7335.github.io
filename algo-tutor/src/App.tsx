@@ -44,6 +44,15 @@ import {
 } from './lib/review';
 import { findOriginalQuestion } from './lib/question';
 import { DEFAULT_CODE_PROMPT, type CodeLanguage } from './lib/code';
+import {
+  getIdeBootPayload,
+  ideContextToAttachment,
+  isIdeShell,
+  onIdeContext,
+  readyIde,
+  type IdeContext,
+  type IdeContextPayload,
+} from './lib/ideBridge';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { Sidebar } from './components/Sidebar';
 import { ChatHeader } from './components/ChatHeader';
@@ -72,6 +81,8 @@ function readSidebarPreference(): boolean {
 }
 
 function readInitialTheme(): Theme {
+  const bootTheme = getIdeBootPayload()?.theme;
+  if (bootTheme === 'light' || bootTheme === 'dark') return bootTheme;
   try {
     const stored = localStorage.getItem(THEME_KEY);
     if (stored === 'light' || stored === 'dark') return stored;
@@ -130,9 +141,15 @@ export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarPreference);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [focusToken, setFocusToken] = useState(0);
+  const [focusToken, setFocusToken] = useState(() => (isIdeShell() ? 1 : 0));
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
   const isMobile = useMediaQuery('(max-width: 900px)');
+  const [ideContext, setIdeContext] = useState<IdeContext | null>(null);
+  const [replyModeRequest, setReplyModeRequest] = useState<{
+    mode: ReplyMode;
+    token: number;
+  } | null>(null);
+  const ideShell = isIdeShell();
   const activeStreamRef = useRef<AbortController | null>(null);
   const activeSessionIdRef = useRef<string | null>(activeSessionId);
   activeSessionIdRef.current = activeSessionId;
@@ -225,6 +242,39 @@ export default function App() {
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
+
+  useEffect(() => {
+    if (!ideShell) return;
+    readyIde();
+    return onIdeContext((payload: IdeContextPayload) => {
+      const hasPrompt =
+        typeof payload.prompt === 'string' && payload.prompt.trim().length > 0;
+      const hasContext = Boolean(payload.context);
+      setIdeContext(payload.context ?? null);
+      if (hasPrompt || hasContext) {
+        if (activeStreamRef.current) {
+          activeStreamRef.current.abort();
+          activeStreamRef.current = null;
+        }
+        setActiveSessionId(null);
+        setNoteOpen(false);
+        setQuestionOpen(false);
+        setMobileSidebarOpen(false);
+        setDraft(payload.prompt ?? '');
+      } else if (typeof payload.prompt === 'string') {
+        setDraft(payload.prompt);
+      }
+      if (payload.mode) {
+        setReplyModeRequest({
+          mode: payload.mode,
+          token: payload.token ?? Date.now(),
+        });
+      }
+      if (payload.token !== undefined || hasPrompt || hasContext) {
+        setFocusToken((token) => token + 1);
+      }
+    });
+  }, [ideShell]);
 
   const toggleTheme = () => setTheme((current) => (current === 'light' ? 'dark' : 'light'));
 
@@ -744,19 +794,22 @@ export default function App() {
       addToast('当前还有一轮生成在进行中，请先停止或稍候。', 'info');
       return false;
     }
-    const content = draft.trim();
-    if (!content && !attachments.length) return false;
+    const ideAttachment = ideContext ? ideContextToAttachment(ideContext) : null;
+    const allAttachments = ideAttachment ? [...attachments, ideAttachment] : attachments;
+    const content = draft.trim() || (ideAttachment ? '请帮我看看这段代码。' : '');
+    if (!content && !allAttachments.length) return false;
     if (!ensureConfig()) return false;
-    const fallbackSource = content || attachments[0]?.name || '附件提问';
+    const fallbackSource = content || allAttachments[0]?.name || '附件提问';
     const baseSession = activeSession ?? createSession(makeFallbackTitle(fallbackSource));
     sendTurn(baseSession, content, 'text', {
-      attachments,
+      attachments: allAttachments,
       replyMode: mode,
       pendingNote:
         activeSession !== null &&
         activeSession.messages.some((message) => message.role === 'assistant') &&
         isCompletionIntent(content),
     });
+    setIdeContext(null);
     return true;
   };
 
@@ -793,6 +846,7 @@ export default function App() {
       fence,
     ].join('\n');
     const baseSession = activeSession ?? createSession('代码检查');
+    setIdeContext(null);
     sendTurn(baseSession, content, 'text', {
       pendingNote: false,
       attachments,
@@ -896,6 +950,7 @@ export default function App() {
   const handleNewSession = () => {
     setActiveSessionId(null);
     setDraft('');
+    setIdeContext(null);
     setNoteOpen(false);
     setMobileSidebarOpen(false);
     if (!isMobile) setFocusToken((token) => token + 1);
@@ -933,6 +988,7 @@ export default function App() {
     if (!trimmed) return;
     setPaletteOpen(false);
     setMobileSidebarOpen(false);
+    setIdeContext(null);
     const baseSession = createSession(makeFallbackTitle(trimmed));
     sendTurn(baseSession, trimmed, 'text', { replyMode: 'quick' });
   };
@@ -1042,6 +1098,7 @@ export default function App() {
 
   const handlePickExample = (prompt: string) => {
     setDraft(prompt);
+    setIdeContext(null);
     if (!isMobile) setFocusToken((token) => token + 1);
   };
 
@@ -1064,6 +1121,7 @@ export default function App() {
     <div
       className={cn(
         'app-shell',
+        ideShell && 'ide-shell',
         sidebarCollapsed && !isMobile && 'sidebar-is-collapsed',
         mobileSidebarOpen && 'mobile-sidebar-is-open',
       )}
@@ -1172,6 +1230,9 @@ export default function App() {
           hasSession={Boolean(activeSession)}
           hasAssistantMessage={hasAssistantMessage}
           focusToken={focusToken}
+          ideContext={ideContext}
+          onRemoveIdeContext={() => setIdeContext(null)}
+          replyModeRequest={replyModeRequest}
           onQuickAction={handleQuickAction}
           onToast={addToast}
         />

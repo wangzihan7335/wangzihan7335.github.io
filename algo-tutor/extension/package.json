@@ -1,0 +1,79 @@
+{
+  "name": "shijie-algo-tutor",
+  "displayName": "拾阶 · 算法学习助教",
+  "description": "把算法助教放进 VS Code：选中代码即问，流式讲解、找错与复盘；支持内置演示与自带 API Key。",
+  "version": "0.1.0",
+  "publisher": "shijie",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Education",
+    "Other"
+  ],
+  "keywords": [
+    "algorithm",
+    "tutor",
+    "code review",
+    "算法",
+    "学习"
+  ],
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "onCommand:shijie.openTutor",
+    "onCommand:shijie.explainSelection",
+    "onCommand:shijie.diagnoseSelection",
+    "onCommand:shijie.reviewSelection"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "shijie.openTutor",
+        "title": "打开助教面板",
+        "category": "拾阶"
+      },
+      {
+        "command": "shijie.explainSelection",
+        "title": "解释选中的代码",
+        "category": "拾阶"
+      },
+      {
+        "command": "shijie.diagnoseSelection",
+        "title": "检查选中的代码哪里错了",
+        "category": "拾阶"
+      },
+      {
+        "command": "shijie.reviewSelection",
+        "title": "复盘选中的代码",
+        "category": "拾阶"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "shijie.explainSelection",
+          "when": "editorHasSelection",
+          "group": "shijie@1"
+        },
+        {
+          "command": "shijie.diagnoseSelection",
+          "when": "editorHasSelection",
+          "group": "shijie@2"
+        },
+        {
+          "command": "shijie.reviewSelection",
+          "when": "editorHasSelection",
+          "group": "shijie@3"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "shijie.openTutor",
+        "key": "ctrl+alt+l",
+        "mac": "cmd+alt+l"
+      }
+    ]
+  }
+}

@@ -7594,4 +7594,196 @@ button:focus:not(:focus-visible) {
   }
 }
 
+/* ==========================================================================
+   VS Code IDE shell
+   ========================================================================== */
+
+.ide-shell .sidebar,
+.ide-shell .sidebar-scrim {
+  display: none;
+}
+
+.ide-shell .chat-header {
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ide-shell .chat-header-inner {
+  max-width: none;
+}
+
+.ide-shell .header-menu,
+.ide-shell .theme-toggle {
+  display: none !important;
+}
+
+.ide-shell .chat-header-right {
+  gap: 11px;
+}
+
+.ide-shell .chat-heading {
+  font-size: 16px;
+}
+
+.ide-shell .model-chip {
+  max-width: 150px;
+  font-size: 11px;
+}
+
+.ide-shell .note-button,
+.ide-shell .question-button,
+.ide-shell .header-search {
+  font-size: 11px;
+}
+
+.ide-shell .welcome {
+  padding: 10px 18px 4px;
+}
+
+.ide-shell .welcome-main {
+  padding: 0 0 18px;
+}
+
+.ide-shell .welcome-kicker {
+  margin-bottom: 12px;
+}
+
+.ide-shell .welcome-title {
+  font-size: clamp(28px, 5.6vw, 44px);
+}
+
+.ide-shell .welcome-lede {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.ide-shell .example-block {
+  margin-top: 22px;
+}
+
+.ide-shell .chat-column {
+  max-width: none;
+  padding: 12px 18px 32px;
+}
+
+.ide-shell .session-date {
+  margin-bottom: 12px;
+}
+
+.ide-shell .composer-zone {
+  padding: 6px 12px 10px;
+}
+
+.ide-shell .composer {
+  max-width: none;
+}
+
+.ide-shell .composer-foot {
+  display: none;
+}
+
+.ide-shell .composer-top-note {
+  display: none;
+}
+
+.ide-shell .toast-stack {
+  bottom: 92px;
+}
+
+/* Selected editor code chip shown above the composer. */
+.ide-context-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 7px;
+  font-family: var(--font-hand);
+}
+
+.ide-context-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.ide-context-chip svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.ide-context-name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ide-context-lines {
+  flex: none;
+  color: var(--muted);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+
+.ide-context-hint {
+  color: var(--faint);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+
+.ide-context-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.ide-context-remove:hover {
+  background: var(--hover-bg);
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .ide-shell .chat-header {
+    height: 40px;
+    padding: 0 12px;
+  }
+
+  .ide-shell .chat-header-right {
+    gap: 8px;
+  }
+
+  .ide-shell .model-chip {
+    display: none;
+  }
+
+  .ide-shell .welcome-title {
+    font-size: clamp(26px, 8vw, 38px);
+  }
+
+  .ide-shell .composer-zone {
+    padding: 5px 10px 8px;
+  }
+
+  .ide-context-hint {
+    display: none;
+  }
+}
 

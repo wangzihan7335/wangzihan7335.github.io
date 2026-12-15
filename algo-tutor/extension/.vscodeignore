@@ -1,0 +1,6 @@
+src/**
+build.mjs
+package-vsix.mjs
+node_modules/**
+*.vsix
+*.log

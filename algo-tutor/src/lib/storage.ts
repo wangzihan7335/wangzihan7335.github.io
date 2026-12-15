@@ -12,6 +12,7 @@ import type {
   Session,
 } from '../types';
 import { DEMO_CONFIG } from '../data/defaults';
+import { getIdeBootPayload, isIdeShell, persistIdeData } from './ideBridge';
 
 const STORAGE_KEY = 'shijie-algo-tutor:v1';
 
@@ -204,43 +205,63 @@ function normalizeReviewCard(raw: unknown): ReviewCard | null {
   };
 }
 
-export function loadPersistedData(): PersistedData {
-  const fallback: PersistedData = {
+function fallbackPersistedData(): PersistedData {
+  return {
     version: 1,
     sessions: [],
     configs: [{ ...DEMO_CONFIG }],
     activeConfigId: DEMO_CONFIG.id,
     reviewCards: [],
   };
+}
+
+function normalizePersisted(parsed: Partial<PersistedData>): PersistedData {
+  const sessions = Array.isArray(parsed.sessions)
+    ? parsed.sessions.map(normalizeSession).filter((item): item is Session => Boolean(item))
+    : [];
+  const configs = Array.isArray(parsed.configs)
+    ? parsed.configs.map(normalizeConfig).filter((item): item is ModelConfig => Boolean(item))
+    : [];
+  const reviewCards = Array.isArray(parsed.reviewCards)
+    ? parsed.reviewCards
+        .map(normalizeReviewCard)
+        .filter((item): item is ReviewCard => Boolean(item))
+    : [];
+  const activeExists = configs.some((config) => config.id === parsed.activeConfigId);
+  return {
+    version: 1,
+    sessions: sessions.sort((a, b) => b.updatedAt - a.updatedAt),
+    configs,
+    activeConfigId: activeExists ? (parsed.activeConfigId ?? null) : (configs[0]?.id ?? null),
+    reviewCards: reviewCards.sort((a, b) => a.dueAt - b.dueAt),
+  };
+}
+
+export function loadPersistedData(): PersistedData {
+  if (isIdeShell()) {
+    const boot = getIdeBootPayload();
+    if (!boot?.data) return fallbackPersistedData();
+    try {
+      return normalizePersisted(boot.data as Partial<PersistedData>);
+    } catch {
+      return fallbackPersistedData();
+    }
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return fallback;
+    if (!raw) return fallbackPersistedData();
     const parsed = JSON.parse(raw) as Partial<PersistedData>;
-    const sessions = Array.isArray(parsed.sessions)
-      ? parsed.sessions.map(normalizeSession).filter((item): item is Session => Boolean(item))
-      : [];
-    const configs = Array.isArray(parsed.configs)
-      ? parsed.configs.map(normalizeConfig).filter((item): item is ModelConfig => Boolean(item))
-      : [];
-    const reviewCards = Array.isArray(parsed.reviewCards)
-      ? parsed.reviewCards
-          .map(normalizeReviewCard)
-          .filter((item): item is ReviewCard => Boolean(item))
-      : [];
-    const activeExists = configs.some((config) => config.id === parsed.activeConfigId);
-    return {
-      version: 1,
-      sessions: sessions.sort((a, b) => b.updatedAt - a.updatedAt),
-      configs,
-      activeConfigId: activeExists ? (parsed.activeConfigId ?? null) : (configs[0]?.id ?? null),
-      reviewCards: reviewCards.sort((a, b) => a.dueAt - b.dueAt),
-    };
+    return normalizePersisted(parsed);
   } catch {
-    return fallback;
+    return fallbackPersistedData();
   }
 }
 
 export function persistData(data: PersistedData): void {
+  if (isIdeShell()) {
+    persistIdeData(data);
+    return;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch (error) {

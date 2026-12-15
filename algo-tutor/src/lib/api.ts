@@ -6,6 +6,7 @@ import type {
   ReviewCardDraft,
   ReviewGrade,
 } from '../types';
+import { IdeRequestError, ideRequest, ideStreamChat, isIdeShell } from './ideBridge';
 
 export class ChatApiError extends Error {
   status: number;
@@ -89,6 +90,7 @@ function payloadError(payload: unknown): ChatApiError | null {
 }
 
 export interface ChatConfigPayload {
+  id: string;
   name: string;
   baseUrl: string;
   apiKey: string;
@@ -99,6 +101,7 @@ export interface ChatConfigPayload {
 
 function toConfigPayload(config: ModelConfig): ChatConfigPayload {
   return {
+    id: config.id,
     name: config.name,
     baseUrl: config.baseUrl,
     apiKey: config.apiKey,
@@ -106,6 +109,17 @@ function toConfigPayload(config: ModelConfig): ChatConfigPayload {
     temperature: config.temperature,
     stream: config.stream,
   };
+}
+
+async function ideCall<T>(promise: Promise<T>): Promise<T> {
+  try {
+    return await promise;
+  } catch (error) {
+    if (error instanceof IdeRequestError) {
+      throw new ChatApiError(error.message, error.status, error.code, error.detail);
+    }
+    throw error;
+  }
 }
 
 export interface ChatRequestOptions {
@@ -127,6 +141,22 @@ export async function streamChat({
   }
   if (!config?.baseUrl) {
     throw new ChatApiError('当前模型配置缺少 Base URL。', 400, 'invalid_config');
+  }
+
+  if (isIdeShell()) {
+    try {
+      return await ideStreamChat({
+        config: toConfigPayload(config),
+        messages,
+        signal,
+        onDelta,
+      });
+    } catch (error) {
+      if (error instanceof IdeRequestError) {
+        throw new ChatApiError(error.message, error.status, error.code, error.detail);
+      }
+      throw error;
+    }
   }
 
   let response: Response;
@@ -270,6 +300,15 @@ export async function requestTitle(
   config: ModelConfig,
   problem: string,
 ): Promise<string> {
+  if (isIdeShell()) {
+    const payload = await ideCall(
+      ideRequest<{ title?: string }>('title', {
+        config: toConfigPayload(config),
+        problem,
+      }),
+    );
+    return String(payload?.title || '').trim();
+  }
   const response = await fetch('/api/title', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -286,6 +325,16 @@ export async function testModel(config: ModelConfig): Promise<{
   model: string;
   latencyMs: number;
 }> {
+  if (isIdeShell()) {
+    return ideCall(
+      ideRequest<{
+        ok: boolean;
+        content: string;
+        model: string;
+        latencyMs: number;
+      }>('testModel', { config: toConfigPayload(config) }),
+    );
+  }
   const response = await fetch('/api/models/test', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -305,6 +354,15 @@ export async function requestReviewCards(
   config: ModelConfig,
   context: string,
 ): Promise<ReviewCardDraft[]> {
+  if (isIdeShell()) {
+    const payload = await ideCall(
+      ideRequest<{ cards?: ReviewCardDraft[] }>('reviewCards', {
+        config: toConfigPayload(config),
+        context,
+      }),
+    );
+    return Array.isArray(payload?.cards) ? payload.cards : [];
+  }
   const response = await fetch('/api/review/cards', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -321,20 +379,30 @@ export async function gradeReviewAnswer(
   card: ReviewCard,
   answer: string,
 ): Promise<ReviewGrade> {
+  const gradePayload = {
+    config: toConfigPayload(config),
+    card: {
+      mode: card.mode,
+      title: card.title,
+      prompt: card.prompt,
+      reference: card.reference,
+      rubric: card.rubric || [],
+    },
+    answer,
+  };
+  if (isIdeShell()) {
+    const payload = await ideCall(
+      ideRequest<{ grade?: ReviewGrade }>('reviewGrade', gradePayload),
+    );
+    if (!payload?.grade) {
+      throw new ChatApiError('AI 没有返回批改结果，请稍后重试。', 502, 'empty_review_grade');
+    }
+    return payload.grade;
+  }
   const response = await fetch('/api/review/grade', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      config: toConfigPayload(config),
-      card: {
-        mode: card.mode,
-        title: card.title,
-        prompt: card.prompt,
-        reference: card.reference,
-        rubric: card.rubric || [],
-      },
-      answer,
-    }),
+    body: JSON.stringify(gradePayload),
   });
   if (!response.ok) throw await parseErrorResponse(response);
   const payload = (await response.json()) as { grade?: ReviewGrade };
@@ -353,20 +421,30 @@ export async function gradeMicroCard(
   card: MicroCard,
   answer: string,
 ): Promise<ReviewGrade> {
+  const gradePayload = {
+    config: toConfigPayload(config),
+    card: {
+      mode: 'explain',
+      title: card.title,
+      prompt: card.question,
+      reference: card.reference || card.content,
+      rubric: card.rubric || [],
+    },
+    answer,
+  };
+  if (isIdeShell()) {
+    const payload = await ideCall(
+      ideRequest<{ grade?: ReviewGrade }>('reviewGrade', gradePayload),
+    );
+    if (!payload?.grade) {
+      throw new ChatApiError('AI 没有返回评估结果，请稍后重试。', 502, 'empty_microcard_grade');
+    }
+    return payload.grade;
+  }
   const response = await fetch('/api/review/grade', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      config: toConfigPayload(config),
-      card: {
-        mode: 'explain',
-        title: card.title,
-        prompt: card.question,
-        reference: card.reference || card.content,
-        rubric: card.rubric || [],
-      },
-      answer,
-    }),
+    body: JSON.stringify(gradePayload),
   });
   if (!response.ok) throw await parseErrorResponse(response);
   const payload = (await response.json()) as { grade?: ReviewGrade };

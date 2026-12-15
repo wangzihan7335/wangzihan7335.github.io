@@ -5,6 +5,7 @@ import type {
   TutorLevel,
   TutorProfile,
 } from '../types';
+import { getIdeBootPayload, isIdeShell, persistIdeProfile } from './ideBridge';
 
 const PROFILE_KEY = 'shijie-algo-tutor:profile:v1';
 
@@ -127,21 +128,33 @@ function isDepth(value: unknown): value is TutorDepth {
   return TUTOR_DEPTHS.some((item) => item.id === value);
 }
 
+function normalizeProfile(raw: unknown): TutorProfile {
+  const parsed = raw && typeof raw === 'object' ? (raw as Partial<TutorProfile>) : {};
+  return {
+    level: isLevel(parsed.level) ? parsed.level : DEFAULT_PROFILE.level,
+    depth: isDepth(parsed.depth) ? parsed.depth : DEFAULT_PROFILE.depth,
+  };
+}
+
 export function loadProfile(): TutorProfile {
+  if (isIdeShell()) {
+    const boot = getIdeBootPayload();
+    return normalizeProfile(boot?.profile);
+  }
   try {
     const raw = window.localStorage.getItem(PROFILE_KEY);
     if (!raw) return { ...DEFAULT_PROFILE };
-    const parsed = JSON.parse(raw) as Partial<TutorProfile> | null;
-    return {
-      level: isLevel(parsed?.level) ? parsed.level : DEFAULT_PROFILE.level,
-      depth: isDepth(parsed?.depth) ? parsed.depth : DEFAULT_PROFILE.depth,
-    };
+    return normalizeProfile(JSON.parse(raw) as Partial<TutorProfile> | null);
   } catch {
     return { ...DEFAULT_PROFILE };
   }
 }
 
 export function saveProfile(profile: TutorProfile): void {
+  if (isIdeShell()) {
+    persistIdeProfile(profile);
+    return;
+  }
   try {
     window.localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
   } catch {

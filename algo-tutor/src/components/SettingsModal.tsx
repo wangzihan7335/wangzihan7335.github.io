@@ -20,6 +20,7 @@ import { PROVIDER_PRESETS } from '../data/defaults';
 import { createId } from '../lib/storage';
 import { testModel, userMessageForError } from '../lib/api';
 import { TUTOR_DEPTHS, TUTOR_LEVELS } from '../lib/profile';
+import { isIdeShell } from '../lib/ideBridge';
 import { cn } from '../lib/utils';
 
 interface SettingsModalProps {
@@ -82,6 +83,7 @@ export function SettingsModal({
   const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [validationError, setValidationError] = useState('');
+  const ideShell = isIdeShell();
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
 
@@ -477,7 +479,11 @@ export function SettingsModal({
                   <label className="field field-full">
                     <span>
                       API Key
-                      <small>只保存在本浏览器；在线站点请填自己的 Key</small>
+                      <small>
+                        {ideShell
+                          ? '保存在本机安全存储（VS Code SecretStorage）'
+                          : '只保存在本浏览器；在线站点请填自己的 Key'}
+                      </small>
                     </span>
                     <div className="input-with-icon">
                       <KeyRound size={15} />
@@ -485,7 +491,11 @@ export function SettingsModal({
                         type={showKey ? 'text' : 'password'}
                         value={selectedConfig.apiKey}
                         onChange={(event) => updateSelected({ apiKey: event.target.value })}
-                        placeholder="sk-…（仅保存在本浏览器）"
+                        placeholder={
+                          ideShell
+                            ? '已保存的 Key 会沿用；输入新 Key 可覆盖'
+                            : 'sk-…（仅保存在本浏览器）'
+                        }
                         spellCheck={false}
                         autoComplete="off"
                       />
