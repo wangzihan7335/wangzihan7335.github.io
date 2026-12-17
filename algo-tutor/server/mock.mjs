@@ -30,6 +30,7 @@ function cleanText(text) {
 
 export function mockTitle(problem) {
   const text = cleanText(problem);
+  const raw = String(problem || '');
   const rules = [
     [/日期|闰年|一年中|一年中的第/, '日期转年内第几天'],
     [/请检查这段.*代码|代码纠错/, '代码纠错'],
@@ -44,7 +45,9 @@ export function mockTitle(problem) {
     [/回文|palindrom/i, '回文串判断'],
   ];
   for (const [pattern, title] of rules) {
-    if (pattern.test(text)) return title;
+    // 题目正文里常带 ``` 代码块；cleanText 会去掉围栏内的代码，标题匹配时也看一眼原文，
+    // 这样「请帮我看看这段代码」+ two_sum 代码块也能得到「两数之和」。
+    if (pattern.test(text) || pattern.test(raw)) return title;
   }
   const fallback = text.slice(0, 15);
   return fallback || '新的算法练习';

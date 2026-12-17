@@ -44,6 +44,7 @@ function cleanText(text) {
 }
 function mockTitle(problem) {
   const text = cleanText(problem);
+  const raw = String(problem || "");
   const rules = [
     [/日期|闰年|一年中|一年中的第/, "\u65E5\u671F\u8F6C\u5E74\u5185\u7B2C\u51E0\u5929"],
     [/请检查这段.*代码|代码纠错/, "\u4EE3\u7801\u7EA0\u9519"],
@@ -58,7 +59,7 @@ function mockTitle(problem) {
     [/回文|palindrom/i, "\u56DE\u6587\u4E32\u5224\u65AD"]
   ];
   for (const [pattern, title] of rules) {
-    if (pattern.test(text)) return title;
+    if (pattern.test(text) || pattern.test(raw)) return title;
   }
   const fallback = text.slice(0, 15);
   return fallback || "\u65B0\u7684\u7B97\u6CD5\u7EC3\u4E60";
