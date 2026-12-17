@@ -22,6 +22,7 @@ import {
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHost } from '../../extension/src/host.mjs';
+import { createSyncServer, DEFAULT_SYNC_PORT } from './sync-server.mjs';
 
 const APP_TITLE = '拾阶 · 悬浮陪练';
 const DEFAULT_WIDTH = 440;
@@ -42,6 +43,7 @@ if (process.env.SHIJIE_USER_DATA) {
 
 let win = null;
 let host = null;
+let syncServer = null;
 let stateDir = '';
 let prefsFile = '';
 let bootPayload = null;
@@ -569,6 +571,21 @@ async function start() {
     post: (message) => sendToRenderer(message),
     getTheme: undefined,
   });
+  const syncPort = Number(process.env.SHIJIE_SYNC_PORT) || DEFAULT_SYNC_PORT;
+  syncServer = createSyncServer({
+    getSnapshot: () => host.getSyncSnapshot(),
+    applySnapshot: (snapshot) => host.applySyncSnapshot(snapshot),
+    port: syncPort,
+    version: app.getVersion(),
+    log: (message) => console.log(message),
+  });
+  try {
+    const started = await syncServer.start();
+    console.log(`[shijie] sync server http://127.0.0.1:${started.port}`);
+  } catch (error) {
+    syncServer = null;
+    console.error('[shijie] sync server unavailable', error);
+  }
   bootPayload = await host.getBootPayload();
   if (bootPayload) delete bootPayload.theme;
   const prefs = loadPrefs();
@@ -592,6 +609,8 @@ if (!app.requestSingleInstanceLock()) {
     clearTimeout(saveTimer);
     saveWindowPrefs();
     host?.dispose();
+    syncServer?.close().catch(() => {});
+    syncServer = null;
   });
   app.whenReady().then(start).catch((error) => {
     console.error('[shijie] start failed', error);

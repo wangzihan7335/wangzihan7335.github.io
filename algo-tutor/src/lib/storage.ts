@@ -215,18 +215,22 @@ function fallbackPersistedData(): PersistedData {
   };
 }
 
-function normalizePersisted(parsed: Partial<PersistedData>): PersistedData {
-  const sessions = Array.isArray(parsed.sessions)
-    ? parsed.sessions.map(normalizeSession).filter((item): item is Session => Boolean(item))
-    : [];
+export function normalizeSessions(raw: unknown): Session[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(normalizeSession).filter((item): item is Session => Boolean(item));
+}
+
+export function normalizeReviewCards(raw: unknown): ReviewCard[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(normalizeReviewCard).filter((item): item is ReviewCard => Boolean(item));
+}
+
+export function normalizePersisted(parsed: Partial<PersistedData>): PersistedData {
+  const sessions = normalizeSessions(parsed.sessions);
   const configs = Array.isArray(parsed.configs)
     ? parsed.configs.map(normalizeConfig).filter((item): item is ModelConfig => Boolean(item))
     : [];
-  const reviewCards = Array.isArray(parsed.reviewCards)
-    ? parsed.reviewCards
-        .map(normalizeReviewCard)
-        .filter((item): item is ReviewCard => Boolean(item))
-    : [];
+  const reviewCards = normalizeReviewCards(parsed.reviewCards);
   const activeExists = configs.some((config) => config.id === parsed.activeConfigId);
   return {
     version: 1,

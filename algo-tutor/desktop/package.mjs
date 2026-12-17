@@ -15,6 +15,7 @@ const platform = process.platform;
 const arch = process.arch;
 const folderName = `${appName}-${platform}-${arch}`;
 const unpackedDir = path.join(releaseDir, folderName);
+const desktopPkg = JSON.parse(await fs.readFile(path.join(desktopDir, 'package.json'), 'utf8'));
 
 async function exists(filePath) {
   try {
@@ -43,7 +44,7 @@ const appPaths = await packager({
   out: releaseDir,
   name: appName,
   executableName: appName,
-  appVersion: '0.1.0',
+  appVersion: desktopPkg.version,
   overwrite: true,
   asar: false,
   prune: false,

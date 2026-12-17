@@ -39,6 +39,14 @@ export interface IdeContextPayload {
   attachOnly?: boolean;
 }
 
+/** 桌面端从本地同步服务收到远端更新后推给渲染层的载荷。 */
+export interface SyncApplyPayload {
+  sessions?: PersistedData['sessions'];
+  reviewCards?: PersistedData['reviewCards'];
+  profile?: TutorProfile | null;
+  updatedAt?: number;
+}
+
 export interface IdeConfigPayload {
   id?: string;
   name: string;
@@ -105,6 +113,7 @@ let cachedBoot: IdeBootPayload | null | undefined;
 let rpcCounter = 0;
 
 const contextListeners = new Set<(payload: IdeContextPayload) => void>();
+const syncListeners = new Set<(payload: SyncApplyPayload) => void>();
 const pendingRequests = new Map<string, PendingRequest>();
 const streams = new Map<string, StreamState>();
 
@@ -223,6 +232,10 @@ function handleMessage(raw: unknown): void {
         prompt?: string;
         token?: number;
         attachOnly?: boolean;
+        sessions?: PersistedData['sessions'];
+        reviewCards?: PersistedData['reviewCards'];
+        profile?: TutorProfile | null;
+        updatedAt?: number;
       }
     | null
     | undefined;
@@ -238,6 +251,16 @@ function handleMessage(raw: unknown): void {
         ...(message.attachOnly ? { attachOnly: true } : {}),
       };
       for (const listener of contextListeners) listener(payload);
+      break;
+    }
+    case 'sync-apply': {
+      const payload: SyncApplyPayload = {
+        ...(Array.isArray(message.sessions) ? { sessions: message.sessions } : {}),
+        ...(Array.isArray(message.reviewCards) ? { reviewCards: message.reviewCards } : {}),
+        ...(message.profile ? { profile: message.profile } : {}),
+        ...(typeof message.updatedAt === 'number' ? { updatedAt: message.updatedAt } : {}),
+      };
+      for (const listener of syncListeners) listener(payload);
       break;
     }
     case 'rpc-result': {
@@ -372,6 +395,14 @@ export function onIdeContext(handler: (payload: IdeContextPayload) => void): () 
   contextListeners.add(handler);
   return () => {
     contextListeners.delete(handler);
+  };
+}
+
+/** 监听桌面端推来的数据同步结果（网页版里不会触发）。 */
+export function onIdeSyncApply(handler: (payload: SyncApplyPayload) => void): () => void {
+  syncListeners.add(handler);
+  return () => {
+    syncListeners.delete(handler);
   };
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpenCheck,
+  Download,
   Map as MapIcon,
   MoreHorizontal,
   PanelLeftClose,
@@ -41,6 +42,7 @@ interface SidebarProps {
   onOpenReview: () => void;
   onOpenMastery: () => void;
   onOpenPalette: () => void;
+  onOpenSync: () => void;
 }
 
 interface Section {
@@ -85,6 +87,7 @@ export function Sidebar({
   onOpenReview,
   onOpenMastery,
   onOpenPalette,
+  onOpenSync,
 }: SidebarProps) {
   const [query, setQuery] = useState('');
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -187,6 +190,11 @@ export function Sidebar({
     if (isMobile) onCloseMobile();
   };
 
+  const handleOpenSync = () => {
+    onOpenSync();
+    if (isMobile) onCloseMobile();
+  };
+
   if (showRail) {
     return (
       <aside className="sidebar sidebar-rail" aria-label="侧边栏（已折叠）">
@@ -231,6 +239,15 @@ export function Sidebar({
             aria-label="知识地图"
           >
             <MapIcon size={18} />
+          </button>
+          <button
+            type="button"
+            className="rail-button"
+            onClick={handleOpenSync}
+            title="桌面悬浮窗与数据互通"
+            aria-label="桌面悬浮窗与数据互通"
+          >
+            <Download size={18} />
           </button>
         </div>
         <div className="rail-spacer" />
@@ -291,6 +308,11 @@ export function Sidebar({
           <Search size={14} />
           <span>全局搜索</span>
           <span className="palette-entry-hint">Ctrl K</span>
+        </button>
+
+        <button type="button" className="review-entry-button" onClick={handleOpenSync}>
+          <Download size={14} />
+          <span>桌面悬浮窗</span>
         </button>
 
         <label className="session-search">

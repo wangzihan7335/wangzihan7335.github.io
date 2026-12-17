@@ -1,4 +1,4 @@
-import { KeyRound } from 'lucide-react';
+import { KeyRound, Monitor } from 'lucide-react';
 import type { ModelConfig } from '../types';
 import { EXAMPLE_PROBLEMS } from '../data/defaults';
 
@@ -7,6 +7,8 @@ interface WelcomeProps {
   onPickExample: (prompt: string) => void;
   onOpenSettings: () => void;
   isStreaming: boolean;
+  onOpenSync: () => void;
+  showDesktopLink: boolean;
 }
 
 export function Welcome({
@@ -14,6 +16,8 @@ export function Welcome({
   onPickExample,
   onOpenSettings,
   isStreaming,
+  onOpenSync,
+  showDesktopLink,
 }: WelcomeProps) {
   const isDemo = Boolean(config?.baseUrl.startsWith('mock://'));
   const needsKey = !config || isDemo || !config.apiKey.trim();
@@ -72,6 +76,16 @@ export function Welcome({
             </div>
             <button type="button" className="welcome-setup-action" onClick={onOpenSettings}>
               填入我的 Key
+            </button>
+          </div>
+        )}
+
+        {showDesktopLink && (
+          <div className="welcome-desktop-link">
+            <Monitor size={13} strokeWidth={1.7} />
+            <span>想在 VS Code、IDEA 或终端旁悬浮使用？</span>
+            <button type="button" onClick={onOpenSync}>
+              下载桌面悬浮窗
             </button>
           </div>
         )}

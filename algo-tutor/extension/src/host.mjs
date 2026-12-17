@@ -152,18 +152,89 @@ export function createHost({ stateDir, secrets, post, getTheme }) {
       if (!nextIds.has(id)) await secrets.delete(SECRET_PREFIX + id).catch(() => {});
     }
     knownConfigIds = nextIds;
+    const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+    const reviewCards = Array.isArray(data.reviewCards) ? data.reviewCards : [];
+    const activeConfigId = data.activeConfigId ?? null;
+    const stripKeys = (configs) =>
+      (Array.isArray(configs) ? configs : []).map((config) => {
+        if (!config || typeof config !== 'object') return config;
+        const { apiKey: _apiKey, ...rest } = config;
+        return rest;
+      });
+    const contentChanged =
+      Boolean(previous) &&
+      (JSON.stringify(previous.sessions ?? []) !== JSON.stringify(sessions) ||
+        JSON.stringify(previous.reviewCards ?? []) !== JSON.stringify(reviewCards) ||
+        (previous.activeConfigId ?? null) !== activeConfigId ||
+        JSON.stringify(stripKeys(previous.configs)) !== JSON.stringify(stripKeys(keylessConfigs)));
+    // 首次启动写入默认数据、或渲染层只是把刚读到的旧数据原样写回时，不推进 updatedAt；
+    // 否则一次重启就会让桌面端看起来比上次同步“更新”，从而覆盖网页端数据。
+    const updatedAt = !previous ? 0 : contentChanged ? Date.now() : Number(previous.updatedAt) || 0;
     await writeJson(stateFile, {
       version: 1,
-      sessions: Array.isArray(data.sessions) ? data.sessions : [],
+      sessions,
       configs: keylessConfigs,
-      activeConfigId: data.activeConfigId ?? null,
-      reviewCards: Array.isArray(data.reviewCards) ? data.reviewCards : [],
+      activeConfigId,
+      reviewCards,
+      updatedAt,
     });
   }
 
-  function handlePersistProfile(profile) {
+  async function handlePersistProfile(profile) {
     const normalized = normalizeProfile(profile) || { level: 'intermediate', depth: 'standard' };
-    return writeJson(profileFile, normalized);
+    const previous = await readJson(profileFile);
+    const previousProfile = normalizeProfile(previous);
+    const changed = Boolean(previousProfile) && (previousProfile.level !== normalized.level || previousProfile.depth !== normalized.depth);
+    const updatedAt = !previous ? 0 : changed ? Date.now() : Number(previous?.updatedAt) || 0;
+    return writeJson(profileFile, { ...normalized, updatedAt });
+  }
+
+  /**
+   * 网页版 ↔ 桌面悬浮窗的本地同步接口。
+   * 只暴露会话、复习卡与回答偏好；模型配置和 API Key 永远留在本机。
+   */
+  async function getSyncSnapshot() {
+    const state = await readJson(stateFile);
+    const rawProfile = await readJson(profileFile);
+    const stateUpdatedAt = Number(state?.updatedAt) || 0;
+    const profileUpdatedAt = Number(rawProfile?.updatedAt) || 0;
+    return {
+      version: 1,
+      updatedAt: Math.max(stateUpdatedAt, profileUpdatedAt),
+      sessions: Array.isArray(state?.sessions) ? state.sessions : [],
+      reviewCards: Array.isArray(state?.reviewCards) ? state.reviewCards : [],
+      profile: normalizeProfile(rawProfile),
+    };
+  }
+
+  function applySyncSnapshot(snapshot) {
+    return enqueue(async () => {
+      if (!snapshot || typeof snapshot !== 'object') return { ok: false };
+      const previous = await readJson(stateFile);
+      const previousConfigs = Array.isArray(previous?.configs) ? previous.configs : [];
+      const sessions = Array.isArray(snapshot.sessions) ? snapshot.sessions : [];
+      const reviewCards = Array.isArray(snapshot.reviewCards) ? snapshot.reviewCards : [];
+      const previousProfile = normalizeProfile(await readJson(profileFile));
+      const nextProfile = normalizeProfile(snapshot.profile) || previousProfile;
+      const now = Date.now();
+      await writeJson(stateFile, {
+        version: 1,
+        sessions,
+        configs: previousConfigs,
+        activeConfigId: previous?.activeConfigId ?? previousConfigs[0]?.id ?? null,
+        reviewCards,
+        updatedAt: now,
+      });
+      if (nextProfile) await writeJson(profileFile, { ...nextProfile, updatedAt: now });
+      post({
+        type: 'sync-apply',
+        sessions,
+        reviewCards,
+        ...(nextProfile ? { profile: nextProfile } : {}),
+        updatedAt: now,
+      });
+      return { ok: true, updatedAt: now };
+    });
   }
 
   function postRpcResult(id, result) {
@@ -257,5 +328,11 @@ export function createHost({ stateDir, secrets, post, getTheme }) {
     streams.clear();
   }
 
-  return { handleMessage, getBootPayload, dispose };
+  return {
+    handleMessage,
+    getBootPayload,
+    getSyncSnapshot,
+    applySyncSnapshot,
+    dispose,
+  };
 }

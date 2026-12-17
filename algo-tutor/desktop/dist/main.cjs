@@ -1630,17 +1630,74 @@ function createHost({ stateDir: stateDir2, secrets, post, getTheme }) {
       });
     }
     knownConfigIds = nextIds;
+    const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+    const reviewCards = Array.isArray(data.reviewCards) ? data.reviewCards : [];
+    const activeConfigId = data.activeConfigId ?? null;
+    const stripKeys = (configs) => (Array.isArray(configs) ? configs : []).map((config) => {
+      if (!config || typeof config !== "object") return config;
+      const { apiKey: _apiKey, ...rest } = config;
+      return rest;
+    });
+    const contentChanged = Boolean(previous) && (JSON.stringify(previous.sessions ?? []) !== JSON.stringify(sessions) || JSON.stringify(previous.reviewCards ?? []) !== JSON.stringify(reviewCards) || (previous.activeConfigId ?? null) !== activeConfigId || JSON.stringify(stripKeys(previous.configs)) !== JSON.stringify(stripKeys(keylessConfigs)));
+    const updatedAt = !previous ? 0 : contentChanged ? Date.now() : Number(previous.updatedAt) || 0;
     await writeJson(stateFile, {
       version: 1,
-      sessions: Array.isArray(data.sessions) ? data.sessions : [],
+      sessions,
       configs: keylessConfigs,
-      activeConfigId: data.activeConfigId ?? null,
-      reviewCards: Array.isArray(data.reviewCards) ? data.reviewCards : []
+      activeConfigId,
+      reviewCards,
+      updatedAt
     });
   }
-  function handlePersistProfile(profile) {
+  async function handlePersistProfile(profile) {
     const normalized = normalizeProfile(profile) || { level: "intermediate", depth: "standard" };
-    return writeJson(profileFile, normalized);
+    const previous = await readJson(profileFile);
+    const previousProfile = normalizeProfile(previous);
+    const changed = Boolean(previousProfile) && (previousProfile.level !== normalized.level || previousProfile.depth !== normalized.depth);
+    const updatedAt = !previous ? 0 : changed ? Date.now() : Number(previous?.updatedAt) || 0;
+    return writeJson(profileFile, { ...normalized, updatedAt });
+  }
+  async function getSyncSnapshot() {
+    const state = await readJson(stateFile);
+    const rawProfile = await readJson(profileFile);
+    const stateUpdatedAt = Number(state?.updatedAt) || 0;
+    const profileUpdatedAt = Number(rawProfile?.updatedAt) || 0;
+    return {
+      version: 1,
+      updatedAt: Math.max(stateUpdatedAt, profileUpdatedAt),
+      sessions: Array.isArray(state?.sessions) ? state.sessions : [],
+      reviewCards: Array.isArray(state?.reviewCards) ? state.reviewCards : [],
+      profile: normalizeProfile(rawProfile)
+    };
+  }
+  function applySyncSnapshot(snapshot) {
+    return enqueue(async () => {
+      if (!snapshot || typeof snapshot !== "object") return { ok: false };
+      const previous = await readJson(stateFile);
+      const previousConfigs = Array.isArray(previous?.configs) ? previous.configs : [];
+      const sessions = Array.isArray(snapshot.sessions) ? snapshot.sessions : [];
+      const reviewCards = Array.isArray(snapshot.reviewCards) ? snapshot.reviewCards : [];
+      const previousProfile = normalizeProfile(await readJson(profileFile));
+      const nextProfile = normalizeProfile(snapshot.profile) || previousProfile;
+      const now = Date.now();
+      await writeJson(stateFile, {
+        version: 1,
+        sessions,
+        configs: previousConfigs,
+        activeConfigId: previous?.activeConfigId ?? previousConfigs[0]?.id ?? null,
+        reviewCards,
+        updatedAt: now
+      });
+      if (nextProfile) await writeJson(profileFile, { ...nextProfile, updatedAt: now });
+      post({
+        type: "sync-apply",
+        sessions,
+        reviewCards,
+        ...nextProfile ? { profile: nextProfile } : {},
+        updatedAt: now
+      });
+      return { ok: true, updatedAt: now };
+    });
   }
   function postRpcResult(id, result) {
     post({ type: "rpc-result", id, result });
@@ -1727,7 +1784,157 @@ function createHost({ stateDir: stateDir2, secrets, post, getTheme }) {
     for (const controller of streams.values()) controller.abort();
     streams.clear();
   }
-  return { handleMessage, getBootPayload, dispose };
+  return {
+    handleMessage,
+    getBootPayload,
+    getSyncSnapshot,
+    applySyncSnapshot,
+    dispose
+  };
+}
+
+// desktop/src/sync-server.mjs
+var import_node_http = __toESM(require("node:http"), 1);
+var DEFAULT_SYNC_PORT = 17327;
+var SYNC_APP_ID = "shijie-desktop";
+var ALLOWED_ORIGINS = /* @__PURE__ */ new Set([
+  "https://shejie.onrender.com",
+  "http://127.0.0.1:8787",
+  "http://localhost:8787",
+  "http://127.0.0.1:5173",
+  "http://localhost:5173"
+]);
+var MAX_BODY_BYTES = 40 * 1024 * 1024;
+function corsHeadersFor(origin) {
+  const allowed = origin && ALLOWED_ORIGINS.has(origin);
+  return {
+    ...allowed ? {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Private-Network": "true",
+      "Access-Control-Max-Age": "600"
+    } : {},
+    Vary: "Origin"
+  };
+}
+function sendJson(res, status, payload, origin) {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Content-Length": Buffer.byteLength(body),
+    ...corsHeadersFor(origin)
+  });
+  res.end(body);
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        reject(new Error("body_too_large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+function createSyncServer({ getSnapshot, applySnapshot, port = DEFAULT_SYNC_PORT, version = "", log }) {
+  let server = null;
+  let actualPort = port;
+  const handler = async (req, res) => {
+    const origin = typeof req.headers.origin === "string" ? req.headers.origin : "";
+    const allowedOrigin = !origin || ALLOWED_ORIGINS.has(origin);
+    if (req.method === "OPTIONS") {
+      if (!allowedOrigin) {
+        sendJson(res, 403, { ok: false, error: "origin_not_allowed" }, origin);
+        return;
+      }
+      res.writeHead(204, { ...corsHeadersFor(origin), "Content-Length": "0" });
+      res.end();
+      return;
+    }
+    if (!allowedOrigin) {
+      sendJson(res, 403, { ok: false, error: "origin_not_allowed" }, origin);
+      return;
+    }
+    let url;
+    try {
+      url = new URL(req.url || "/", `http://127.0.0.1:${actualPort}`);
+    } catch {
+      sendJson(res, 400, { ok: false, error: "bad_request" }, origin);
+      return;
+    }
+    try {
+      if (req.method === "GET" && url.pathname === "/shijie-sync/ping") {
+        sendJson(res, 200, { ok: true, app: SYNC_APP_ID, version }, origin);
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/shijie-sync/snapshot") {
+        const snapshot = await getSnapshot();
+        sendJson(res, 200, { ok: true, snapshot }, origin);
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/shijie-sync/apply") {
+        const raw = await readBody(req);
+        let parsed;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          sendJson(res, 400, { ok: false, error: "invalid_json" }, origin);
+          return;
+        }
+        const result = await applySnapshot(parsed);
+        if (result && result.ok === false) {
+          sendJson(res, 400, { ok: false, error: "apply_rejected" }, origin);
+          return;
+        }
+        sendJson(res, 200, { ok: true, updatedAt: result?.updatedAt ?? Date.now() }, origin);
+        return;
+      }
+      sendJson(res, 404, { ok: false, error: "not_found" }, origin);
+    } catch (error) {
+      log?.(`[shijie] sync request failed: ${error instanceof Error ? error.message : String(error)}`);
+      sendJson(res, 500, { ok: false, error: "server_error" }, origin);
+    }
+  };
+  return {
+    get port() {
+      return actualPort;
+    },
+    start() {
+      return new Promise((resolve, reject) => {
+        server = import_node_http.default.createServer(handler);
+        server.on("error", (error) => {
+          server = null;
+          reject(error);
+        });
+        server.listen(port, "127.0.0.1", () => {
+          const address = server.address();
+          if (address && typeof address === "object") actualPort = address.port;
+          resolve({ port: actualPort });
+        });
+      });
+    },
+    close() {
+      return new Promise((resolve) => {
+        if (!server) {
+          resolve();
+          return;
+        }
+        const closing = server;
+        server = null;
+        closing.close(() => resolve());
+        closing.closeAllConnections?.();
+      });
+    }
+  };
 }
 
 // desktop/src/main.mjs
@@ -1747,6 +1954,7 @@ if (process.env.SHIJIE_USER_DATA) {
 }
 var win = null;
 var host = null;
+var syncServer = null;
 var stateDir = "";
 var prefsFile = "";
 var bootPayload = null;
@@ -2210,6 +2418,21 @@ async function start() {
     post: (message) => sendToRenderer(message),
     getTheme: void 0
   });
+  const syncPort = Number(process.env.SHIJIE_SYNC_PORT) || DEFAULT_SYNC_PORT;
+  syncServer = createSyncServer({
+    getSnapshot: () => host.getSyncSnapshot(),
+    applySnapshot: (snapshot) => host.applySyncSnapshot(snapshot),
+    port: syncPort,
+    version: import_electron.app.getVersion(),
+    log: (message) => console.log(message)
+  });
+  try {
+    const started = await syncServer.start();
+    console.log(`[shijie] sync server http://127.0.0.1:${started.port}`);
+  } catch (error) {
+    syncServer = null;
+    console.error("[shijie] sync server unavailable", error);
+  }
   bootPayload = await host.getBootPayload();
   if (bootPayload) delete bootPayload.theme;
   const prefs = loadPrefs();
@@ -2232,6 +2455,9 @@ if (!import_electron.app.requestSingleInstanceLock()) {
     clearTimeout(saveTimer);
     saveWindowPrefs();
     host?.dispose();
+    syncServer?.close().catch(() => {
+    });
+    syncServer = null;
   });
   import_electron.app.whenReady().then(start).catch((error) => {
     console.error("[shijie] start failed", error);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ChatMessage,
   EffectiveReplyMode,
@@ -26,12 +26,19 @@ import {
   parseAssistantContent,
   sessionToApiMessages,
 } from './lib/protocol';
-import { createId, loadPersistedData, persistData } from './lib/storage';
+import {
+  createId,
+  loadPersistedData,
+  normalizeReviewCards,
+  normalizeSessions,
+  persistData,
+} from './lib/storage';
 import { buildSystemPrompt } from './lib/prompt';
 import {
   containsCode,
   loadProfile,
   MODE_BADGES,
+  normalizeProfile,
   resolveReplyMode,
   saveProfile,
 } from './lib/profile';
@@ -50,10 +57,13 @@ import {
   isDesktopShell,
   isIdeShell,
   onIdeContext,
+  onIdeSyncApply,
   readyIde,
   type IdeContext,
   type IdeContextPayload,
 } from './lib/ideBridge';
+import { createBackup, mergeBackup, parseBackup, type SyncData } from './lib/sync';
+import { useDesktopSync } from './hooks/useDesktopSync';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { Sidebar } from './components/Sidebar';
 import { ChatHeader } from './components/ChatHeader';
@@ -62,6 +72,7 @@ import { Welcome } from './components/Welcome';
 import { ChatView } from './components/ChatView';
 import { Composer } from './components/Composer';
 import { SettingsModal } from './components/SettingsModal';
+import { DesktopSyncModal } from './components/DesktopSyncModal';
 import { NoteDrawer } from './components/NoteDrawer';
 import { QuestionSheet } from './components/QuestionSheet';
 import { ReviewWorkspace } from './components/ReviewWorkspace';
@@ -132,6 +143,7 @@ export default function App() {
     null,
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [questionOpen, setQuestionOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -287,6 +299,30 @@ export default function App() {
     });
   }, [ideShell]);
 
+  useEffect(() => {
+    if (!ideShell) return;
+    return onIdeSyncApply((payload) => {
+      if (Array.isArray(payload.sessions)) {
+        setSessions(normalizeSessions(payload.sessions));
+      }
+      if (Array.isArray(payload.reviewCards)) {
+        setReviewCards(normalizeReviewCards(payload.reviewCards));
+      }
+      if (payload.profile) {
+        setProfile(normalizeProfile(payload.profile));
+      }
+      if (Array.isArray(payload.sessions)) {
+        setActiveSessionId((current) =>
+          current && payload.sessions!.some((session) => session.id === current)
+            ? current
+            : null,
+        );
+      }
+      setNoteOpen(false);
+      setQuestionOpen(false);
+    });
+  }, [ideShell]);
+
   const toggleTheme = () => setTheme((current) => (current === 'light' ? 'dark' : 'light'));
 
   useEffect(() => {
@@ -311,6 +347,7 @@ export default function App() {
   useEffect(() => {
     const overlaysOpen =
       settingsOpen ||
+      syncOpen ||
       noteOpen ||
       questionOpen ||
       reviewOpen ||
@@ -326,6 +363,7 @@ export default function App() {
     };
   }, [
     settingsOpen,
+    syncOpen,
     noteOpen,
     questionOpen,
     reviewOpen,
@@ -355,6 +393,25 @@ export default function App() {
   const dismissToast = (id: string) => {
     setToasts((previous) => previous.filter((toast) => toast.id !== id));
   };
+
+  const applySyncData = useCallback((data: SyncData) => {
+    setSessions(data.sessions);
+    setReviewCards(data.reviewCards);
+    setProfile(data.profile);
+    setActiveSessionId((current) =>
+      current && data.sessions.some((session) => session.id === current) ? current : null,
+    );
+    setNoteOpen(false);
+    setQuestionOpen(false);
+  }, []);
+
+  const sync = useDesktopSync({
+    sessions,
+    reviewCards,
+    profile,
+    onApplyRemote: applySyncData,
+    onToast: addToast,
+  });
 
   const ensureConfig = (): boolean => {
     if (activeConfig) return true;
@@ -1103,6 +1160,63 @@ export default function App() {
     setSettingsOpen(true);
   };
 
+  const handleOpenSync = () => {
+    setMobileSidebarOpen(false);
+    setPaletteOpen(false);
+    setSyncOpen(true);
+  };
+
+  const handleExportBackup = () => {
+    try {
+      const backup = createBackup(
+        { version: 1, sessions, configs, activeConfigId, reviewCards },
+        profile,
+      );
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 10);
+      anchor.href = url;
+      anchor.download = `shijie-backup-${stamp}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      addToast('已导出备份（不含 API Key）。', 'success');
+    } catch {
+      addToast('导出备份失败，请稍后再试。', 'error');
+    }
+  };
+
+  const handleImportBackup = async (file: File) => {
+    try {
+      const text = await file.text();
+      const backup = parseBackup(text);
+      const result = mergeBackup(
+        { sessions, reviewCards, profile },
+        backup,
+        configs,
+      );
+      setSessions(result.data.sessions);
+      setReviewCards(result.data.reviewCards);
+      if (result.addedConfigs > 0) setConfigs(result.configs);
+      setActiveSessionId((current) =>
+        current && result.data.sessions.some((session) => session.id === current)
+          ? current
+          : null,
+      );
+      setNoteOpen(false);
+      setQuestionOpen(false);
+      const parts = [`${result.addedSessions} 个会话`, `${result.addedCards} 张复习卡`];
+      if (result.addedConfigs > 0) parts.push(`${result.addedConfigs} 个模型配置`);
+      addToast(`已导入备份：新增 ${parts.join('、')}。`, 'success');
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : '导入备份失败。', 'error');
+    }
+  };
+
   const handleOpenNote = () => {
     if (!activeSession?.note) return;
     setNoteOpen(true);
@@ -1184,6 +1298,7 @@ export default function App() {
         onOpenReview={handleOpenReview}
         onOpenMastery={handleOpenMastery}
         onOpenPalette={() => setPaletteOpen(true)}
+        onOpenSync={handleOpenSync}
       />
 
       {mobileSidebarOpen && (
@@ -1234,6 +1349,8 @@ export default function App() {
               onPickExample={handlePickExample}
               onOpenSettings={handleOpenSettings}
               isStreaming={Boolean(streaming)}
+              onOpenSync={handleOpenSync}
+              showDesktopLink={!ideShell}
             />
           )}
         </div>
@@ -1265,6 +1382,14 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         onSave={handleSaveSettings}
         onToast={addToast}
+      />
+
+      <DesktopSyncModal
+        open={syncOpen}
+        onClose={() => setSyncOpen(false)}
+        sync={sync}
+        onExport={handleExportBackup}
+        onImport={(file) => void handleImportBackup(file)}
       />
 
       <QuestionSheet

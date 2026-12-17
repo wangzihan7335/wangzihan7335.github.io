@@ -2,7 +2,7 @@
   "name": "shijie-algo-tutor",
   "displayName": "拾阶 · 算法学习助教",
   "description": "把算法助教放进 VS Code：选中代码即问，流式讲解、找错与复盘；支持内置演示与自带 API Key。",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "shijie",
   "license": "UNLICENSED",
   "engines": {

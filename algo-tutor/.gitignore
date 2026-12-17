@@ -9,3 +9,5 @@ dist
 desktop/node_modules
 desktop/release
 desktop/.tmp*
+extension/node_modules
+.tmp/

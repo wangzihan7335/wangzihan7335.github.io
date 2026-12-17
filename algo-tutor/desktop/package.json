@@ -1,7 +1,7 @@
 {
   "name": "shijie-algo-tutor-desktop",
   "productName": "拾阶",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "拾阶算法陪练 · 悬浮窗桌面版（任意 IDE 可用）",
   "main": "dist/main.cjs",

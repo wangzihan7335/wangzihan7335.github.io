@@ -128,7 +128,7 @@ function isDepth(value: unknown): value is TutorDepth {
   return TUTOR_DEPTHS.some((item) => item.id === value);
 }
 
-function normalizeProfile(raw: unknown): TutorProfile {
+export function normalizeProfile(raw: unknown): TutorProfile {
   const parsed = raw && typeof raw === 'object' ? (raw as Partial<TutorProfile>) : {};
   return {
     level: isLevel(parsed.level) ? parsed.level : DEFAULT_PROFILE.level,

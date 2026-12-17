@@ -7964,3 +7964,337 @@ button:focus:not(:focus-visible) {
     width: 25px;
   }
 }
+
+/* ==========================================================================
+   Desktop download & data sync
+   ========================================================================== */
+
+.welcome-desktop-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+}
+
+.welcome-desktop-link svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.welcome-desktop-link button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.welcome-desktop-link button:hover {
+  color: var(--ink);
+}
+
+.sync-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(700px, 100%);
+  max-height: min(88vh, 820px);
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--paper-light);
+  animation: scaleIn 0.22s var(--ease);
+}
+
+.sync-modal::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: 5;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px 2px 8px 3px;
+  filter: url(#sketch-line);
+  pointer-events: none;
+}
+
+.sync-modal .modal-head {
+  padding: 26px 30px 16px;
+}
+
+.sync-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  padding: 20px 30px 24px;
+  border-top: 1px dashed var(--line);
+}
+
+.sync-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 18px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.sync-section:last-of-type {
+  padding-bottom: 2px;
+  border-bottom: none;
+}
+
+.sync-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sync-section-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+.sync-section-head h3 svg {
+  color: var(--accent);
+}
+
+.sync-tag {
+  padding: 2px 8px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--muted);
+  font-family: var(--font-hand);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+}
+
+.sync-pill.is-connected {
+  border-color: rgba(63, 107, 79, 0.35);
+  background: rgba(63, 107, 79, 0.08);
+  color: #3f6b4f;
+}
+
+.sync-pill.is-warning {
+  border-color: rgba(158, 71, 47, 0.35);
+  background: rgba(158, 71, 47, 0.06);
+  color: var(--accent);
+}
+
+.sync-spin {
+  animation: spin 0.9s linear infinite;
+}
+
+.sync-copy {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.8;
+  letter-spacing: 0.02em;
+}
+
+.sync-copy kbd {
+  display: inline-block;
+  margin: 0 1px;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.sync-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.sync-primary-button,
+.sync-secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-family: var(--font-hand);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.sync-primary-button {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--paper-light);
+}
+
+.sync-primary-button:hover {
+  background: #8c3d27;
+  border-color: #8c3d27;
+}
+
+.sync-secondary-button {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.sync-secondary-button:hover {
+  background: var(--hover-bg);
+  color: var(--ink);
+}
+
+.sync-primary-button:disabled,
+.sync-secondary-button:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.sync-file-button {
+  position: relative;
+  overflow: hidden;
+}
+
+.sync-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sync-text-link {
+  color: var(--muted);
+  font-size: 11.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sync-text-link:hover {
+  color: var(--accent);
+}
+
+.sync-muted {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+}
+
+.sync-note {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.sync-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 1px solid rgba(158, 71, 47, 0.35);
+  border-radius: 6px;
+  background: rgba(158, 71, 47, 0.06);
+  color: #8c3d27;
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+
+.sync-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.sync-foot-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding-top: 2px;
+  color: var(--faint);
+  font-size: 10.5px;
+  line-height: 1.7;
+}
+
+.sync-foot-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.sync-foot-note code,
+.sync-copy code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+@media (max-width: 640px) {
+  .sync-modal {
+    max-height: 92vh;
+  }
+
+  .sync-modal .modal-head {
+    padding: 20px 18px 12px;
+  }
+
+  .sync-modal .modal-head h2 {
+    font-size: 24px;
+  }
+
+  .sync-body {
+    gap: 16px;
+    padding: 16px 18px 20px;
+  }
+
+  .welcome-desktop-link {
+    margin-top: 14px;
+    font-size: 11.5px;
+  }
+}

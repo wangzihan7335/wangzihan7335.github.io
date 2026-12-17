@@ -11,10 +11,10 @@ npm run build:extension
 npm run package:extension
 ```
 
-生成 `extension/shijie-algo-tutor-0.1.0.vsix` 后，任选一种方式安装：
+生成 `extension/shijie-algo-tutor-0.2.0.vsix` 后，任选一种方式安装：
 
 - VS Code 扩展面板右上角 `...` → **从 VSIX 安装…**，选择该文件；
-- 或命令行：`code --install-extension extension/shijie-algo-tutor-0.1.0.vsix`。
+- 或命令行：`code --install-extension extension/shijie-algo-tutor-0.2.0.vsix`。
 
 安装后重新加载窗口即可。不需要安装 Node 服务，也不需要单独启动网页版。
 
