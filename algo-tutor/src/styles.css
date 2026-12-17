@@ -7623,7 +7623,12 @@ button:focus:not(:focus-visible) {
 }
 
 .ide-shell .chat-heading {
+  display: block;
   font-size: 16px;
+}
+
+.ide-shell .heading-live {
+  margin-left: 8px;
 }
 
 .ide-shell .model-chip {
@@ -7782,8 +7787,180 @@ button:focus:not(:focus-visible) {
     padding: 5px 10px 8px;
   }
 
-  .ide-context-hint {
-    display: none;
-  }
 }
 
+
+/* ==========================================================================
+   Desktop floating window (Electron) — only rendered in desktop shell
+   ========================================================================== */
+.desktop-shell {
+  background: var(--paper);
+}
+
+.desktop-bar {
+  position: relative;
+  z-index: 40;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 6px 0 11px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.desktop-bar-drag {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  -webkit-app-region: drag;
+  cursor: default;
+}
+
+.desktop-bar-drag .brand-mark {
+  flex: none;
+  color: var(--accent);
+}
+
+.desktop-bar-title {
+  font-family: var(--font-hand);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.desktop-bar-sub {
+  padding-left: 7px;
+  border-left: 1px solid var(--line);
+  font-family: var(--font-hand);
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.desktop-bar-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  -webkit-app-region: no-drag;
+}
+
+.desktop-bar-button {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 25px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.desktop-bar-button:hover {
+  background: var(--hover-bg);
+  color: var(--ink);
+}
+
+.desktop-bar-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.desktop-bar-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.desktop-bar-button.is-active {
+  color: var(--accent);
+  background: var(--hover-bg-soft);
+}
+
+.desktop-bar-button.is-close:hover {
+  background: #a84432;
+  color: #fff8f2;
+}
+
+.desktop-bar-divider {
+  width: 1px;
+  height: 13px;
+  margin: 0 3px;
+  background: var(--line);
+}
+
+.desktop-shell .chat-header {
+  height: 38px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.desktop-shell .chat-header-inner {
+  max-width: none;
+}
+
+.desktop-shell .chat-column {
+  max-width: none;
+  padding: 12px 14px 28px;
+}
+
+.desktop-shell .composer-zone {
+  padding: 5px 10px 8px;
+}
+
+.desktop-shell .toast-stack {
+  bottom: 96px;
+}
+
+.desktop-shell .welcome {
+  padding: 10px 14px 2px;
+}
+
+.desktop-shell .welcome-title {
+  font-size: clamp(30px, 6.2vw, 46px);
+}
+
+.desktop-shell .welcome-main {
+  padding: 0 0 16px;
+}
+
+.desktop-shell .example-block {
+  margin-top: 20px;
+}
+
+.desktop-shell .session-date {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 400px) {
+  .desktop-bar-sub {
+    display: none;
+  }
+
+  .desktop-bar {
+    padding-left: 8px;
+    gap: 4px;
+  }
+
+  .desktop-bar-actions {
+    gap: 0;
+  }
+
+  .desktop-bar-button {
+    width: 25px;
+  }
+}

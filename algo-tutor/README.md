@@ -2,15 +2,19 @@
 
 > 不直接给答案，陪你把「不会」推成「会」。
 
-拾阶是一个算法题引导助教，提供**网页版**和 **VS Code 扩展**两种形态：学生输入题目后，AI 先拆知识点，让学生用 **高 / 中 / 低 / 不会** 四个按钮确认掌握程度，再按掌握程度分层讲解、逐步提问；学生贴代码时指出问题而不代写；最后说「完成」，生成一份可复制、可下载的复习笔记。左侧是仿 DeepSeek 的会话侧边栏，标题由 AI 自动生成。
+拾阶是一个算法题引导助教，提供**网页版**、**VS Code 扩展**和 **Windows 桌面悬浮窗**三种形态：学生输入题目后，AI 先拆知识点，让学生用 **高 / 中 / 低 / 不会** 四个按钮确认掌握程度，再按掌握程度分层讲解、逐步提问；学生贴代码时指出问题而不代写；最后说「完成」，生成一份可复制、可下载的复习笔记。左侧是仿 DeepSeek 的会话侧边栏，标题由 AI 自动生成。
 
 不同学生、不同时刻需要的回答方式并不一样：有人只想快速弄懂一个概念，有人只想定位代码里的第一个错误，有人需要被一步步带着想。输入框上方可以在「自动 / 快速了解 / 找错误 / 带我思考 / 复盘代码」之间切换；「自动」会按内容判断意图（例如「直接告诉我」偏快速了解，「别给答案 / 带我理解」偏带我思考），让同一个人格换一种回答姿态，而不是永远走同一套流程。判断错了也不用来回改输入：点回复名字旁的徽标就能换一种方式重新回答；每条回复末尾还有「接着问」快捷追问，一键切换到另一种姿态继续。
 
-界面采用极简手绘风：纸白底色、楷体标题、铅笔红点缀、留白优先，所有框线与标记都由 CSS / SVG 现场绘制，不用一张装饰图片。支持**明暗双主题**、**多文件上传**，以及可在对话与代码编辑器之间切换的输入区；代码编辑器自带语法高亮、行号、当前行高亮、自动缩进和括号/引号配对。左侧「知识地图」汇总所有题目的自评掌握度，`Ctrl/⌘ + K` 可以随时打开全局搜索与快捷动作。同一个助教也装进了 VS Code：选中一段代码，就能在编辑器右侧面板里解释、找错或复盘，选中内容会带着文件名和行号自动进入输入区。
+界面采用极简手绘风：纸白底色、楷体标题、铅笔红点缀、留白优先，所有框线与标记都由 CSS / SVG 现场绘制，不用一张装饰图片。支持**明暗双主题**、**多文件上传**，以及可在对话与代码编辑器之间切换的输入区；代码编辑器自带语法高亮、行号、当前行高亮、自动缩进和括号/引号配对。左侧「知识地图」汇总所有题目的自评掌握度，`Ctrl/⌘ + K` 可以随时打开全局搜索与快捷动作。同一个助教也装进了 VS Code：选中一段代码，就能在编辑器右侧面板里解释、找错或复盘，选中内容会带着文件名和行号自动进入输入区。它还做成了一个**置顶悬浮窗**：不依赖任何 IDE 插件，在 VS Code、Cursor、IDEA、PyCharm 或终端旁边都能用，按 `Ctrl+Alt+Space` 就能唤起并带入剪贴板里的代码。
 
 ![拾阶欢迎页](docs/screenshots/welcome.webp)
 
 ![VS Code 扩展中的拾阶](docs/screenshots/ide.webp)
+
+| 桌面悬浮窗：带入剪贴板代码 | 桌面悬浮窗：代码复盘 |
+| --- | --- |
+| ![桌面悬浮窗](docs/screenshots/desktop.webp) | ![桌面悬浮窗代码复盘](docs/screenshots/desktop-review.webp) |
 
 ## 功能一览
 
@@ -23,6 +27,7 @@
 - **知识地图**：侧边栏「知识地图」汇总所有会话的知识点自评，按同名归并取最近一次评估，分成待巩固 / 在学 / 已掌握 / 未评估四组；支持筛选、搜索、展开每次评估记录并跳回对应会话，顶部有统计与比例条。
 - **全局搜索与快捷动作**：`Ctrl/⌘ + K` 打开命令面板，可搜索题目、对话、知识点、笔记和复习卡；方向键选择、Enter 跳转；输入时首项可直接「快速提问」新建会话。面板同时提供新建题目、今日复习、知识地图、设置与切换主题等快捷动作。
 - **VS Code 扩展**：选中代码右键即可「解释选中的代码 / 检查哪里错了 / 复盘代码」；右侧打开与网页版同款的面板，自动带入文件名和行号。命令面板 / `Ctrl+Alt+L`（macOS `Cmd+Alt+L`）可随时打开面板；对话、知识地图、复习卡、笔记与模型设置都在扩展内；API Key 保存在 VS Code `SecretStorage`，演示模型完全离线。打包为 `.vsix` 安装即可，无需另起本地服务。
+- **桌面悬浮窗（任意 IDE 可用）**：Windows 便携版（Electron），置顶、拖动、缩放、最大化一应俱全；`Ctrl+Alt+Space` 在任意应用上方唤起，并自动带入剪贴板里看起来像代码的内容；顶部栏的剪贴板按钮也能手动读取。悬浮窗不带侧边栏，点搜索图标 / `Ctrl+K` 会先列出最近题目，再搜索全部历史、知识点、笔记与复习卡；回答模式、代码复盘、知识地图、复习与设置都与网页版一致。数据保存在本机 userData 目录，API Key 经系统安全存储加密，演示模型完全离线，真实模型由桌面端直接请求。
 - **多文件上传**：支持一次拖入或选择多个图片、文本与代码文件；图片会压缩预览，文本/代码会读取内容，作为多模态上下文一起发送。代码模式也可以附带参考文件。
 - **明暗主题**：跟随系统偏好初始化，可一键切换并记住选择；纸感手绘风在深色模式下同样成立。
 - **多模型配置**：任意 OpenAI 兼容接口，可新增/编辑/删除多个配置、自由切换、测试连接、温度与流式开关；内置无需 Key 的演示模型。
@@ -183,6 +188,55 @@ npm run package:extension   # 生成 extension/shijie-algo-tutor-0.1.0.vsix
 - 选中代码最多带入 30,000 字符，超出会截断；网页版全文选中仍受模型上下文限制。
 
 > 快捷键 `Ctrl+Alt+L` 可能与系统或其他扩展冲突，可在 VS Code「键盘快捷方式」里搜索「拾阶」改成自己的组合。
+
+## 桌面悬浮窗（任意 IDE 可用）
+
+桌面版代码在 [`desktop/`](desktop/)，是一个无边框、可置顶的独立悬浮窗。它不做任何 IDE 集成，所以在 VS Code、Cursor、IntelliJ IDEA、PyCharm、Vim 或终端旁边都能用；本质上是把网页版装进了自己的小窗口，并加上全局快捷键、剪贴板取代码与窗口控制。
+
+### 运行
+
+下载构建好的 Windows 便携包：[`Shijie-win32-x64.zip`](https://github.com/wangzihan7335/wangzihan7335.github.io/releases/download/desktop-v0.1.0/Shijie-win32-x64.zip)（约 152MB，GitHub Release 资源）。解压后双击 `Shijie.exe` 即可；当前环境没有安装版，删除文件夹即卸载。也可以按下方源码构建说明在本地生成 `desktop/release/Shijie-win32-x64.zip`。
+
+1. 打开后窗口默认停在屏幕右侧并保持置顶；拖动顶部栏移动，点图钉切换置顶，双击标题栏放大/还原。
+2. 在任意 IDE 里复制一段代码，按 `Ctrl+Alt+Space`：
+   - 窗口未显示：自动浮现并带入剪贴板里看起来像代码的内容（同一段内容不会重复带入）；
+   - 窗口已显示但不在前台：回到前台并带入新代码；
+   - 窗口已在前台：`Ctrl+Alt+Space` 隐藏窗口，再按一次重新出现。
+   - 也可以点顶部栏的剪贴板图标手动读取（不要求内容像代码）。
+3. 直接发送（输入为空时会自动补一句「请帮我看看这段代码。」），或先改提示词；顶部栏的 `＋` 随时开始新问题。悬浮窗没有侧边栏，点右上角搜索图标或按 `Ctrl+K` 会先列出最近题目，再按关键词搜索全部历史、知识点、笔记与复习卡。
+4. 接入真实模型：点模型胶囊，或搜索面板里的「打开设置」，填 Base URL、API Key 与模型名。默认的「演示助教」完全离线，可直接体验完整流程。
+
+> 快捷键在 Windows / Linux 上是 `Ctrl+Alt+Space`，macOS 上是 `Cmd+Alt+Space`；若被占用，会自动尝试加上 `Shift` 的组合。窗口非常窄（360px）时仍可用，标题栏和输入区会精简显示。
+
+### 从源码构建与打包
+
+需要 Node.js 20.19+ 与 Windows（打包脚本默认按当前平台/架构产出便携包）：
+
+```bash
+cd algo-tutor
+npm install
+cd desktop
+npm install
+npm run build   # 构建 Webview + main.cjs
+npm run start   # 开发运行悬浮窗
+npm run pack    # 生成 desktop/release/Shijie-win32-x64.zip
+```
+
+也可以回到 `algo-tutor` 目录，用根脚本 `npm run build:desktop` / `npm run package:desktop`；它们复用根目录的 Vite 与 esbuild，但打包时仍需先安装 `desktop/` 下的 Electron 与 `@electron/packager`。
+
+如果在受限网络里打包时卡在下载 Electron，可以先设置镜像（与安装 `electron` 时相同）：
+
+```powershell
+$env:ELECTRON_MIRROR = 'https://npmmirror.com/mirrors/electron/'
+npm run pack
+```
+
+### 数据与安全
+
+- 会话、知识地图、复习卡与笔记在 Electron 的本机 `userData` 目录下（`shijie/state.json`）；回答偏好在 `shijie/profile.json`；窗口置顶状态在 `window.json`。网页版、VS Code 扩展与桌面悬浮窗的数据互不相通。开发/测试时可用环境变量 `SHIJIE_USER_DATA` 指定目录。
+- `state.json` 不保存 API Key；Key 保存在 `shijie/secrets.json`，系统安全存储可用时用 Electron `safeStorage`（Windows 上是 DPAPI）加密，否则退回 base64 存储，不随状态文件导出。
+- 只有当你把剪贴板内容带入输入区并发送时，内容才会随消息发给模型服务；桌面端直接请求你配置的模型接口，不经过本项目服务器，演示模型不发任何网络请求。
+- 悬浮窗是独立进程，`Ctrl+Alt+Space` 的自动读取只对「看起来像代码」的内容生效（含常见代码符号/关键字）；普通文本想带入时请用顶部栏按钮手动读取，最大 30,000 字符。
 
 ## 公开部署（A 方案：访客自带 Key）
 
@@ -489,6 +543,15 @@ algo-tutor/
 │  ├─ package-vsix.mjs     # 打包 VSIX
 │  ├─ media/webview/       # 构建产物（Vite 输出，base 相对路径）
 │  └─ shijie-algo-tutor-0.1.0.vsix
+├─ desktop/
+│  ├─ package.json         # Electron 悬浮窗清单与脚本
+│  ├─ src/
+│  │  ├─ main.mjs          # 置顶悬浮窗、全局快捷键、剪贴板、安全存储、宿主桥
+│  │  └─ preload.cjs       # contextBridge：窗口控制 / 剪贴板 / 宿主 IPC
+│  ├─ build.mjs            # 构建 Webview 与 main.cjs
+│  ├─ package.mjs          # @electron/packager 打包便携版并压缩 zip
+│  ├─ media/webview/       # 构建产物（Vite 输出，base 相对路径）
+│  └─ dist/                # main.cjs / preload.cjs
 ├─ src/
 │  ├─ App.tsx              # 会话/主题/流式/笔记/复习卡/设置的总状态编排
 │  ├─ types.ts             # Session / Message / Attachment / ReviewCard / ModelConfig
@@ -502,13 +565,13 @@ algo-tutor/
 │  │  ├─ review.ts         # 上下文提炼、卡片调度、题目分组与混合队列
 │  │  ├─ mastery.ts        # 知识点归并、全局掌握度分组与统计
 │  │  ├─ search.ts         # 全局搜索索引（题目/对话/知识点/笔记/复习卡）
-│  │  ├─ ideBridge.ts      # VS Code Webview 桥：状态/流式/RPC、选区附件与 IDE 壳判定
+│  │  ├─ ideBridge.ts      # VS Code / 桌面 Webview 桥：状态/流式/RPC、选区/剪贴板附件与 IDE 壳判定
 │  │  ├─ code.ts           # 编辑器语法注册、前后括号查找
 │  │  ├─ attachments.ts    # 文件识别、图片压缩、文本读取与限额
 │  │  ├─ storage.ts        # localStorage 读写、复习卡/附件与消息校验
 │  │  └─ utils.ts          # 时间分组、复制、下载等
 │  ├─ hooks/useMediaQuery.ts
-│  └─ components/          # 侧边栏、聊天、知识点、CodeEditor、ReviewWorkspace、MasteryWorkspace、CommandPalette、设置、笔记等
+│  └─ components/          # 侧边栏、聊天、知识点、CodeEditor、DesktopBar、ReviewWorkspace、MasteryWorkspace、CommandPalette、设置、笔记等
 ├─ docs/screenshots/       # README 使用的 WebP 截图
 ├─ .env.example            # 部署与安全环境变量说明
 └─ README.md
@@ -627,6 +690,8 @@ interface ReviewCard {
 | `npm run build` | 构建生产静态资源到 `dist/` |
 | `npm run build:extension` | 构建 VS Code 扩展：Webview 资源 + `extension/dist/extension.cjs` |
 | `npm run package:extension` | 用 `@vscode/vsce` 重新打包 `extension/shijie-algo-tutor-0.1.0.vsix` |
+| `npm run build:desktop` | 构建桌面悬浮窗：Webview 资源 + `desktop/dist/main.cjs` |
+| `npm run package:desktop` | 构建并用 `@electron/packager` 打包 `desktop/release/Shijie-win32-x64.zip` |
 | `npm start` | 生产模式：后端同时托管 `dist/` 和 API |
 | `npm run typecheck` | TypeScript 全量类型检查 |
 
@@ -693,6 +758,15 @@ npm start
 **扩展需要另装 Node 或启动本地服务吗？**
 不需要。扩展宿主直接请求模型服务，并内置了演示模型与复习卡/批改逻辑；VSIX 安装后即可离线体验。网页版仍然需要 Node 服务（本地或 Render 等平台）。
 
+**桌面悬浮窗和网页版、VS Code 扩展数据互通吗？**
+不互通。桌面版把数据放在 Electron 的本机 `userData` 目录（`shijie/` 下），网页版在浏览器 localStorage，扩展在 VS Code 全局存储目录。三边可以各自按用途分开记录。
+
+**悬浮窗的 `Ctrl+Alt+Space` 没反应？**
+先确认没有被输入法、显卡工具或其他全局快捷键占用；应用启动时若该组合注册失败会自动尝试 `Ctrl+Alt+Shift+Space`，两者都不可用时顶部栏的剪贴板按钮仍然可用。macOS 对应 `Cmd+Alt+Space`。
+
+**桌面版支持 macOS / Linux 吗？**
+目前随仓库提供的是 Windows x64 便携包。桌面端是标准 Electron 应用，在 macOS / Linux 上安装 `desktop/` 依赖后执行 `npm run build && npm run pack` 即可按当前平台打包（`package.mjs` 使用 `process.platform` / `process.arch`）；尚未在实机上验证这两类系统。
+
 ## 开发自检
 
 本项目在 Chromium 1440×1000 与 390×844 下完成了以下验收：
@@ -712,6 +786,7 @@ npm start
 - VS Code 扩展宿主协议测试通过：空状态 boot、旧数据明文 Key 迁移到 SecretStorage 且 `state.json` 脱敏、掩码保存保留旧 Key、删除配置清理密钥、回答偏好持久化、演示模型流式/RPC、缺 Key 返回 `missing_api_key`、取消流不再产出增量；
 - VS Code 扩展 Webview 联调通过：IDE 外壳隐藏网页侧边栏；选中代码生成「文件名 + 行号」上下文条并按模式预填提示词；发送后代码与提示词进入 `stream-start`、模式徽标正确、数据回写宿主；480×800 窄面板无横向溢出；`extension/shijie-algo-tutor-0.1.0.vsix` 打包并安装成功；
 - VS Code 扩展激活测试通过：在 mock VS Code API 下加载真实 `extension.cjs`，完成 activate 与 4 个命令注册，面板 HTML 的 CSP nonce 与 boot 注入正确，Webview 资源 URI 指向 `media/webview/` 子目录，选中代码上下文与模式预填、宿主 RPC（标题/缺 Key）、演示模型流式、持久化（Key 写 SecretStorage、掩码保留、删除清理）、无选区警告与面板生命周期均正常；
+- 桌面悬浮窗验证（Electron 45 / Windows，源码运行与打包后的 `Shijie.exe` 各测一遍）：无边框窗口 442×723 启动、置顶/取消置顶、最大化/还原、360×640 窄窗均无横向溢出；顶部剪贴板按钮与 `Ctrl+Alt+Space` 全局快捷键（前台隐藏、再次唤起并自动带入剪贴板代码）均正常；空输入直接发送会自动补问题并进入「代码复盘」给出两数之和的修正与优化，标题先回退再自动补为「两数之和」；搜索面板空查询列出最近 2 道题、搜索「两数之和」可打开历史会话；刷新后 2 个会话与标题恢复；打包后的 `Shijie.exe` 全流程通过且无控制台错误；
 - 手抄版笔记验证：新笔记为六段式、按掌握度分配篇幅、无宽表格，含手算验证、重点/易错标签和本题作用；复制手抄版会把 Markdown 标记清理为纯文本并保留代码缩进；
 - 刷新后会话、知识点选择、笔记、模型配置、主题与图片附件均恢复；
 - 侧边栏搜索、重命名、置顶、删除确认、折叠/移动端抽屉正常；
@@ -732,6 +807,7 @@ npm start
 - 复习卡里的代码批改只做 AI 逻辑审查，不做编译/测试；不能替代真实在线判题。
 - 演示模型的复习卡批改为启发式占位，接入真实模型后才会得到更细的逐点反馈。
 - 文件上传、图片输入和代码编辑内容都会随对话发送给你配置的模型服务；本项目不额外收集或上传数据，会话只存在于本机浏览器（扩展里则为本机 VS Code 扩展存储目录）。
+- 桌面悬浮窗不向本项目服务器上传任何数据；会话与 Key 保存在本机 userData 目录，只有带入输入区并发送的剪贴板内容才会发给模型服务。
 - 暂不支持 PDF / Word / Excel 的正文抽取；后续可接入相应解析器扩展 `src/lib/attachments.ts`。
 - 公开部署建议：保持 `ALLOW_PRIVATE_UPSTREAMS=0`、配置 `ALLOWED_API_HOSTS` 与 `RATE_LIMIT_PER_MINUTE`，使用 HTTPS 和平台提供的自动备份/监控；若改为公共 Key 模式，还需要登录、额度和账单上限。
 - 生产环境如需长期存储大量附件，建议改为 IndexedDB 或服务端对象存储；当前会话存储在用户自己的浏览器 localStorage 中。

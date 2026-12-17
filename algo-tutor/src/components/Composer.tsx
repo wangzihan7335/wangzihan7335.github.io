@@ -285,7 +285,11 @@ export function Composer({
                     </span>
                   ) : null}
                 </span>
-                <span className="ide-context-hint">已选中代码 · 随消息发送</span>
+                <span className="ide-context-hint">
+                  {ideContext.source === 'clipboard'
+                    ? '来自剪贴板 · 随消息发送'
+                    : '已选中代码 · 随消息发送'}
+                </span>
                 {onRemoveIdeContext && (
                   <button
                     type="button"

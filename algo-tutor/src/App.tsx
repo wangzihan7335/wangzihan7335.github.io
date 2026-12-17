@@ -47,6 +47,7 @@ import { DEFAULT_CODE_PROMPT, type CodeLanguage } from './lib/code';
 import {
   getIdeBootPayload,
   ideContextToAttachment,
+  isDesktopShell,
   isIdeShell,
   onIdeContext,
   readyIde,
@@ -56,6 +57,7 @@ import {
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { Sidebar } from './components/Sidebar';
 import { ChatHeader } from './components/ChatHeader';
+import { DesktopBar } from './components/DesktopBar';
 import { Welcome } from './components/Welcome';
 import { ChatView } from './components/ChatView';
 import { Composer } from './components/Composer';
@@ -150,6 +152,7 @@ export default function App() {
     token: number;
   } | null>(null);
   const ideShell = isIdeShell();
+  const desktopShell = isDesktopShell();
   const activeStreamRef = useRef<AbortController | null>(null);
   const activeSessionIdRef = useRef<string | null>(activeSessionId);
   activeSessionIdRef.current = activeSessionId;
@@ -250,8 +253,16 @@ export default function App() {
       const hasPrompt =
         typeof payload.prompt === 'string' && payload.prompt.trim().length > 0;
       const hasContext = Boolean(payload.context);
+      const attachOnly = payload.attachOnly === true;
       setIdeContext(payload.context ?? null);
-      if (hasPrompt || hasContext) {
+      if (attachOnly) {
+        // 桌面悬浮窗从剪贴板带入代码：只附加到当前输入区，不切换会话，也不清空已输入内容。
+        if (hasPrompt) setDraft(payload.prompt ?? '');
+        setNoteOpen(false);
+        setQuestionOpen(false);
+        setMobileSidebarOpen(false);
+        setPaletteOpen(false);
+      } else if (hasPrompt || hasContext) {
         if (activeStreamRef.current) {
           activeStreamRef.current.abort();
           activeStreamRef.current = null;
@@ -373,11 +384,17 @@ export default function App() {
     config: ModelConfig,
   ) => {
     if (parsedTitle) return;
-    if (config.baseUrl.startsWith('mock://')) return;
-    const firstProblem = sessionSnapshot.messages.find((message) => message.role === 'user')?.content;
+    const firstUserMessage = sessionSnapshot.messages.find((message) => message.role === 'user');
+    const firstProblem = firstUserMessage?.content;
     if (!firstProblem) return;
+    const attachmentText = (firstUserMessage.attachments ?? [])
+      .filter((attachment) => attachment.kind === 'text' && attachment.text)
+      .map((attachment) => attachment.text)
+      .join('\n')
+      .slice(0, 2000);
+    const problemForTitle = [firstProblem, attachmentText].filter(Boolean).join('\n\n');
     const fallback = makeFallbackTitle(firstProblem);
-    requestTitle(config, firstProblem)
+    requestTitle(config, problemForTitle)
       .then((title) => {
         if (!title) return;
         setSessions((previous) =>
@@ -1122,6 +1139,7 @@ export default function App() {
       className={cn(
         'app-shell',
         ideShell && 'ide-shell',
+        desktopShell && 'desktop-shell',
         sidebarCollapsed && !isMobile && 'sidebar-is-collapsed',
         mobileSidebarOpen && 'mobile-sidebar-is-open',
       )}
@@ -1178,6 +1196,7 @@ export default function App() {
       )}
 
       <main className="main-panel">
+        {desktopShell && <DesktopBar onNew={handleNewSession} onToast={addToast} />}
         <ChatHeader
           session={activeSession}
           config={activeConfig}

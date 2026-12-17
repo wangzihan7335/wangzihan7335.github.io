@@ -81,7 +81,23 @@ export function searchPalette(
   rawQuery: string,
 ): PaletteResult[] {
   const query = rawQuery.trim();
-  if (!query) return [];
+  // 空查询时列出最近题目，方便在桌面悬浮窗等没有侧边栏的形态里回到历史会话。
+  if (!query) {
+    return [...sessions]
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .slice(0, 5)
+      .map((session) => ({
+        id: `session:${session.id}`,
+        kind: 'session' as const,
+        title: session.title,
+        snippet: `${session.messages.filter((message) => message.role === 'user').length} 个问题${
+          session.note ? ' · 有笔记' : ''
+        }${session.knowledgePoints.length ? ` · ${session.knowledgePoints.length} 个知识点` : ''}`,
+        sessionId: session.id,
+        updatedAt: session.updatedAt,
+        score: 100,
+      }));
+  }
   const terms = termsOf(query);
   const buckets: Record<PaletteResultKind, PaletteResult[]> = {
     session: [],

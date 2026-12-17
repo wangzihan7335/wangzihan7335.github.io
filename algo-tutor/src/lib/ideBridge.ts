@@ -20,6 +20,8 @@ export interface IdeContext {
   startLine?: number;
   endLine?: number;
   importedAt: number;
+  /** 代码来源：编辑器选区（默认）或系统剪贴板（桌面悬浮窗）。 */
+  source?: 'selection' | 'clipboard';
 }
 
 export interface IdeBootPayload {
@@ -33,6 +35,8 @@ export interface IdeContextPayload {
   mode?: ReplyMode;
   prompt?: string;
   token?: number;
+  /** 仅附加到当前会话的输入区，不切换到新会话（桌面剪贴板取代码）。 */
+  attachOnly?: boolean;
 }
 
 export interface IdeConfigPayload {
@@ -63,6 +67,20 @@ interface VsCodeApi {
   postMessage(message: unknown): void;
   getState?<T>(): T | undefined;
   setState?<T>(state: T): void;
+}
+
+export interface DesktopWindowState {
+  pinned: boolean;
+  maximized: boolean;
+}
+
+export interface DesktopBridge {
+  postMessage(message: unknown): void;
+  onMessage(handler: (message: unknown) => void): void;
+  windowAction(action: 'minimize' | 'toggle-maximize' | 'close' | 'toggle-pin'): void;
+  getWindowState(): Promise<DesktopWindowState>;
+  onWindowState(handler: (state: DesktopWindowState) => void): void;
+  importClipboard(): Promise<{ ok: boolean; reason?: string }>;
 }
 
 interface PendingRequest {
@@ -135,14 +153,35 @@ function acquireApi(): VsCodeApi | null {
   return cachedApi;
 }
 
-/** 当前是否运行在 VS Code（或兼容的 IDE）Webview 中。 */
+function getDesktopBridge(): DesktopBridge | null {
+  if (typeof window === 'undefined') return null;
+  const candidate = (window as unknown as { shijieDesktop?: DesktopBridge }).shijieDesktop;
+  if (!candidate || typeof candidate.postMessage !== 'function') return null;
+  return candidate;
+}
+
+/** 当前是否运行在桌面悬浮窗（Electron）中。 */
+export function isDesktopShell(): boolean {
+  return getDesktopBridge() !== null;
+}
+
+/** 当前是否运行在 VS Code（或兼容的 IDE）Webview / 桌面悬浮窗中。 */
 export function isIdeShell(): boolean {
-  return acquireApi() !== null;
+  return acquireApi() !== null || getDesktopBridge() !== null;
 }
 
 function post(message: unknown): boolean {
   const api = acquireApi();
-  if (!api) return false;
+  if (!api) {
+    const desktop = getDesktopBridge();
+    if (!desktop) return false;
+    try {
+      desktop.postMessage(message);
+      return true;
+    } catch {
+      return false;
+    }
+  }
   try {
     api.postMessage(message);
     return true;
@@ -171,8 +210,8 @@ function toError(payload: unknown): IdeRequestError {
   return new IdeRequestError('模型请求失败，请稍后再试。');
 }
 
-function handleMessage(event: MessageEvent): void {
-  const message = event.data as
+function handleMessage(raw: unknown): void {
+  const message = raw as
     | {
         type?: string;
         id?: string;
@@ -183,6 +222,7 @@ function handleMessage(event: MessageEvent): void {
         mode?: ReplyMode;
         prompt?: string;
         token?: number;
+        attachOnly?: boolean;
       }
     | null
     | undefined;
@@ -195,6 +235,7 @@ function handleMessage(event: MessageEvent): void {
         ...(message.mode ? { mode: message.mode } : {}),
         ...(typeof message.prompt === 'string' ? { prompt: message.prompt } : {}),
         ...(typeof message.token === 'number' ? { token: message.token } : {}),
+        ...(message.attachOnly ? { attachOnly: true } : {}),
       };
       for (const listener of contextListeners) listener(payload);
       break;
@@ -254,7 +295,9 @@ function cleanupStream(id: string): void {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('message', handleMessage);
+  window.addEventListener('message', (event) => handleMessage(event.data));
+  const desktop = getDesktopBridge();
+  if (desktop) desktop.onMessage((message) => handleMessage(message));
 }
 
 function nextId(prefix: string): string {
@@ -334,6 +377,29 @@ export function onIdeContext(handler: (payload: IdeContextPayload) => void): () 
 
 export function readyIde(): void {
   post({ type: 'ready' });
+}
+
+/** 桌面悬浮窗：窗口控制与剪贴板。Web / VS Code 下安全无操作。 */
+export function desktopWindowAction(
+  action: 'minimize' | 'toggle-maximize' | 'close' | 'toggle-pin',
+): void {
+  getDesktopBridge()?.windowAction(action);
+}
+
+export function getDesktopWindowState(): Promise<DesktopWindowState | null> {
+  const desktop = getDesktopBridge();
+  if (!desktop) return Promise.resolve(null);
+  return desktop.getWindowState().catch(() => null);
+}
+
+export function onDesktopWindowState(handler: (state: DesktopWindowState) => void): void {
+  getDesktopBridge()?.onWindowState(handler);
+}
+
+export function importDesktopClipboard(): Promise<{ ok: boolean; reason?: string }> {
+  const desktop = getDesktopBridge();
+  if (!desktop) return Promise.resolve({ ok: false, reason: 'unavailable' });
+  return desktop.importClipboard().catch(() => ({ ok: false, reason: 'failed' }));
 }
 
 export function persistIdeData(data: PersistedData): void {

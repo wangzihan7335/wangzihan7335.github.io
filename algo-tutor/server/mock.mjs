@@ -358,8 +358,18 @@ function buildCodeReview(userText, problem = '') {
 /** 代码复盘模式：给出完整的问题定位、修正代码和优化代码。 */
 function buildMockReview(userText, problem = '') {
   const fence = userText.match(/```([a-zA-Z+#]*)[^\n]*\n([\s\S]*?)```/);
-  const language = (fence?.[1] || 'python').toLowerCase();
-  const code = (fence?.[2] || '').replace(/\s+$/, '');
+  let language = (fence?.[1] || 'python').toLowerCase();
+  let code = (fence?.[2] || '').replace(/\s+$/, '');
+  if (!code) {
+    // 剪贴板/文件附件以「--- 附件：… ---」包裹发送，没有代码围栏时也尝试识别其中的代码。
+    const attachment = String(userText).match(
+      /--- 附件：[^\n]* ---\r?\n([\s\S]*?)\r?\n--- 附件结束 ---/,
+    );
+    if (attachment?.[1] && /[{}()[\];=]|def |function |class |for\s*\(|while\s*\(/.test(attachment[1])) {
+      code = attachment[1].replace(/\s+$/, '');
+      language = 'python';
+    }
+  }
   const twoSum = /two_sum|twoSum/.test(code) || (/两数之和|two.?sum/i.test(cleanText(problem)) && /target/.test(code));
 
   if (twoSum) {
@@ -798,6 +808,7 @@ export function buildMockReply(messages) {
   const problem = contentToText(firstProblem);
   const latestCodeText =
     [...all]
+      .filter((message) => message?.role === 'user')
       .reverse()
       .map((message) => contentToText(message?.content || ''))
       .find((text) => /```/.test(text)) || '';

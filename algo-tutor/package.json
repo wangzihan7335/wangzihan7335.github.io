@@ -14,6 +14,8 @@
     "build": "vite build",
     "build:extension": "node extension/build.mjs",
     "package:extension": "node extension/build.mjs && node extension/package-vsix.mjs",
+    "build:desktop": "node desktop/build.mjs",
+    "package:desktop": "node desktop/build.mjs && node desktop/package.mjs",
     "start": "node server/index.mjs",
     "preview": "npm run build && npm start",
     "typecheck": "tsc --noEmit"

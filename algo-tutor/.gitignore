@@ -6,3 +6,6 @@ dist
 .DS_Store
 .verify
 .chrome-profile*
+desktop/node_modules
+desktop/release
+desktop/.tmp*
