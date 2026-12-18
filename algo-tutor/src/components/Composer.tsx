@@ -432,7 +432,7 @@ export function Composer({
                     handleSendCode();
                   }
                 }}
-                placeholder="留空则默认：检查代码、分析思路，给出正确/优化代码"
+                placeholder="可选：想让助教重点看什么？"
                 aria-label="代码提示词"
                 rows={2}
                 disabled={isStreamingElsewhere}
@@ -473,7 +473,7 @@ export function Composer({
                     ? '助教正在回复，仍可继续修改代码'
                     : isReadingFiles
                       ? '正在读取附件…'
-                      : '提示词和代码会一起发送'}
+                      : '提示词可选 · 和代码一起发送'}
                 </span>
               </div>
               {isStreamingHere ? (

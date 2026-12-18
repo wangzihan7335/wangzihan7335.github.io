@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { KeyRound, Monitor } from 'lucide-react';
 import type { ModelConfig } from '../types';
 import { EXAMPLE_PROBLEMS } from '../data/defaults';
@@ -21,9 +22,45 @@ export function Welcome({
 }: WelcomeProps) {
   const isDemo = Boolean(config?.baseUrl.startsWith('mock://'));
   const needsKey = !config || isDemo || !config.apiKey.trim();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const frameRef = useRef(0);
+
+  useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== 'mouse') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const element = sectionRef.current;
+    if (!element) return;
+    const rect = element.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (event.clientX - rect.left) / Math.max(1, rect.width)));
+    const y = Math.min(1, Math.max(0, (event.clientY - rect.top) / Math.max(1, rect.height)));
+    cancelAnimationFrame(frameRef.current);
+    frameRef.current = requestAnimationFrame(() => {
+      element.style.setProperty('--pointer-x', (x - 0.5).toFixed(3));
+      element.style.setProperty('--pointer-y', (y - 0.5).toFixed(3));
+      element.style.setProperty('--glow-x', `${(x * 100).toFixed(1)}%`);
+      element.style.setProperty('--glow-y', `${(y * 100).toFixed(1)}%`);
+    });
+  };
+
+  const resetPointer = () => {
+    cancelAnimationFrame(frameRef.current);
+    const element = sectionRef.current;
+    if (!element) return;
+    element.style.setProperty('--pointer-x', '0');
+    element.style.setProperty('--pointer-y', '0');
+    element.style.setProperty('--glow-x', '50%');
+    element.style.setProperty('--glow-y', '40%');
+  };
 
   return (
-    <section className="welcome">
+    <section
+      className="welcome"
+      ref={sectionRef}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={resetPointer}
+    >
       <div className="welcome-main">
         <p className="welcome-kicker">苏格拉底式算法陪练</p>
         <h1 className="welcome-title">
@@ -95,6 +132,7 @@ export function Welcome({
         <svg viewBox="0 0 196 232" fill="none">
           <path
             d="M24 211c39-9 102-8 157-19"
+            pathLength="1"
             stroke="currentColor"
             strokeWidth="1"
             strokeLinecap="round"
@@ -102,6 +140,7 @@ export function Welcome({
           />
           <path
             d="M31 195h33v-30h33v-30h33V105"
+            pathLength="1"
             stroke="currentColor"
             strokeWidth="1.45"
             strokeLinecap="round"
@@ -110,6 +149,7 @@ export function Welcome({
           />
           <path
             d="M26 195c-3 4-5 8-6 12M64 165c3-4 5-8 6-12M97 135c3-4 5-8 6-12"
+            pathLength="1"
             stroke="currentColor"
             strokeWidth="1"
             strokeLinecap="round"
@@ -117,6 +157,7 @@ export function Welcome({
           />
           <path
             d="M126 88c7-7 15-10 25-9"
+            pathLength="1"
             stroke="#a74f38"
             strokeWidth="1.1"
             strokeLinecap="round"
@@ -126,12 +167,14 @@ export function Welcome({
             cx="157"
             cy="66"
             r="13"
+            pathLength="1"
             stroke="#a74f38"
             strokeWidth="1.1"
             opacity="0.55"
           />
           <path
             d="M157 49v-8M157 83v8M140 66h-8M174 66h8"
+            pathLength="1"
             stroke="#a74f38"
             strokeWidth="1"
             strokeLinecap="round"
@@ -139,6 +182,7 @@ export function Welcome({
           />
           <path
             d="M63 55c4-7 6-15 5-23M53 44c7 2 15 2 22-1"
+            pathLength="1"
             stroke="currentColor"
             strokeWidth="1"
             strokeLinecap="round"
@@ -146,6 +190,7 @@ export function Welcome({
           />
           <path
             d="M130 194c7-3 14-3 21 0"
+            pathLength="1"
             stroke="currentColor"
             strokeWidth="1"
             strokeLinecap="round"

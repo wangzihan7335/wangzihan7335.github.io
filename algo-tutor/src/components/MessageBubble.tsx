@@ -114,6 +114,7 @@ export function MessageBubble({
 
   return (
     <article className={`message assistant-message ${isNoteSource ? 'is-note-source' : ''}`}>
+      {isStreaming && <span className="stream-progress" aria-hidden="true" />}
       <div className="assistant-head">
         <BrandMark size={17} />
         <span className="assistant-name">拾阶</span>
@@ -212,7 +213,7 @@ export function MessageBubble({
           <div className="message-actions">
             <button
               type="button"
-              className="message-action"
+              className={`message-action ${copied ? 'is-copied' : ''}`}
               onClick={handleCopy}
               title="复制回复"
               aria-label="复制回复"

@@ -50,7 +50,7 @@ import {
   scheduleReviewCard,
 } from './lib/review';
 import { findOriginalQuestion } from './lib/question';
-import { DEFAULT_CODE_PROMPT, type CodeLanguage } from './lib/code';
+import type { CodeLanguage } from './lib/code';
 import {
   getIdeBootPayload,
   ideContextToAttachment,
@@ -909,22 +909,19 @@ export default function App() {
     const trimmed = code.trim();
     if (!trimmed) return false;
     if (!ensureConfig()) return false;
-    const instruction = prompt?.trim() || DEFAULT_CODE_PROMPT;
+    const instruction = prompt?.trim() || '';
     const longestBackticks = Math.max(2, ...(trimmed.match(/`+/g) || []).map((run) => run.length));
     const fence = '`'.repeat(longestBackticks + 1);
-    const content = [
-      instruction,
-      '',
-      `${fence}${language}`,
-      trimmed,
-      fence,
-    ].join('\n');
-    const baseSession = activeSession ?? createSession('代码检查');
+    const content = instruction
+      ? [instruction, '', `${fence}${language}`, trimmed, fence].join('\n')
+      : [`${fence}${language}`, trimmed, fence].join('\n');
+    const baseSession = activeSession ?? createSession(makeFallbackTitle(content));
     setIdeContext(null);
     sendTurn(baseSession, content, 'text', {
       pendingNote: false,
       attachments,
-      replyMode: 'auto',
+      // 没有额外提示词时，仅提交代码默认按「复盘代码」处理。
+      replyMode: instruction ? 'auto' : 'review',
     });
     return true;
   };
