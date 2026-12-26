@@ -438,6 +438,50 @@ a { color: inherit; }
   box-shadow: 1px 1px 0 var(--ink);
 }
 
+/* 华科问答助手入口 */
+.ask {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 18px;
+  padding: clamp(22px, 2.6vw, 30px) clamp(22px, 3vw, 34px);
+  background: var(--ink);
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-sm);
+  color: var(--paper);
+  box-shadow: 5px 5px 0 var(--mint);
+}
+
+.ask__kicker { margin: 0 0 8px; color: var(--mint); font-size: 9px; }
+.ask__title { margin: 0; font-size: clamp(1.4rem, 2.3vw, 1.8rem); font-weight: 800; letter-spacing: -.01em; }
+.ask__desc { max-width: 560px; margin: 8px 0 0; color: rgba(242, 240, 233, .66); font-size: 12.5px; line-height: 1.7; }
+
+.ask__btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  background: var(--paper);
+  border: 1.5px solid var(--paper);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--mint);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+
+.ask__btn:hover { transform: translate(-3px, -3px); box-shadow: 7px 7px 0 var(--mint); }
+
+@media (max-width: 700px) {
+  .ask { flex-direction: column; align-items: flex-start; }
+}
+
 /* ==========================================================================
    页脚
    ========================================================================== */
@@ -621,6 +665,7 @@ a { color: inherit; }
     <a href="resume.html">简历</a>
     <a href="experience.html">经历</a>
     <a href="life-photos.html">照片</a>
+    <a href="hust-qa.html">问答</a>
   </nav>
 
   <span class="coord mono">30.6°N / 114.3°E</span>
@@ -685,6 +730,15 @@ a { color: inherit; }
         <span class="entry__arrow" aria-hidden="true">↗</span>
       </a>
     </div>
+
+    <section class="ask" aria-label="华科问答助手">
+      <div>
+        <p class="mono ask__kicker">HUST AI / ASK</p>
+        <h2 class="ask__title">华科问答助手</h2>
+        <p class="ask__desc">来自华中科技大学智能体平台的 AI 助手。课程、校园生活、学习规划，有问题就问它。</p>
+      </div>
+      <a class="ask__btn" href="hust-qa.html">打开问答助手 <span aria-hidden="true">↗</span></a>
+    </section>
   </section>
 </main>
 
