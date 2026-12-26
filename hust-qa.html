@@ -437,6 +437,7 @@ a { color: inherit; }
   border-radius: 6px !important;
   box-shadow: 6px 6px 0 var(--ink) !important;
   overflow: hidden !important;
+  z-index: 999 !important;
 }
 
 .hiagent-bubble {
@@ -611,10 +612,15 @@ a { color: inherit; }
     if (tip) console.info('[华科问答助手] 平台返回：', tip.textContent);
   }, 8000);
 
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', (event) => {
     if (!ready) return;
     const bubble = document.querySelector('.hiagent-bubble');
-    if (bubble && !client.isRenderConversation) bubble.click();
+    if (bubble && !client.isRenderConversation) {
+      // SDK 打开对话后会在 body 上监听“点击外部关闭”。阻止这次按钮点击冒泡，
+      // 否则它会在打开的同一瞬间被当成“外部点击”而立刻收起。
+      event.stopPropagation();
+      bubble.click();
+    }
   });
 })();
 </script>
